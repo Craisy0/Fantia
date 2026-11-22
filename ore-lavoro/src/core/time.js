@@ -84,6 +84,12 @@ export function fmtDay(key, { short = false } = {}) {
   return short ? `${g.slice(0, 3)} ${d.getDate()} ${m.slice(0, 3)}` : `${g} ${d.getDate()} ${m}`;
 }
 
+/** "2026-11-16" -> "16 nov 2026". */
+export function fmtDate(key) {
+  const d = parseDay(key);
+  return `${d.getDate()} ${MESI[d.getMonth()].slice(0, 3)} ${d.getFullYear()}`;
+}
+
 export function fmtMonth(ym) {
   const [y, m] = ym.split('-').map(Number);
   return `${MESI[m - 1]} ${y}`;

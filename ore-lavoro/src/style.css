@@ -69,6 +69,7 @@ small { color: var(--muted); font-size: var(--fs-sm); }
   box-shadow: var(--shadow-2);
   box-shadow: 0 0 0 1px color-mix(in srgb, var(--line) 80%, transparent), var(--shadow-2); }
 .card h2 { font-size: var(--fs-md); font-weight: 700; letter-spacing: -.01em; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.card h2 .note { font-family: var(--font-text); font-size: var(--fs-sm); font-weight: 400; color: var(--muted); white-space: nowrap; }
 .card h3 { font-size: var(--fs-sm); font-weight: 600; display: flex; justify-content: space-between; margin-top: 8px; }
 .card h3 span { font-size: var(--fs-sm); font-weight: 400; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .hint { color: var(--muted); font-size: var(--fs-sm); }
@@ -108,6 +109,8 @@ small { color: var(--muted); font-size: var(--fs-sm); }
 .btn.danger { background: var(--danger-solid); color: var(--on-danger); }
 .btn.danger-ghost { background: var(--danger-soft); color: var(--danger); }
 .btn.plain { background: transparent; color: var(--muted); }
+.btn:disabled { opacity: .45; cursor: default; }
+.btn:disabled:active { transform: none; }
 .btn-col { display: flex; flex-direction: column; gap: 8px; }
 .btn-col .btn { width: 100%; }
 .btn:active, .icon:active { transform: scale(.97); }

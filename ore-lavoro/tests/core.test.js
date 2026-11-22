@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { fmtDuration, weekStart, monthRange, addMonths, parseStamp, addDays } from '../src/core/time.js';
 import { easter, holidayName, isFestive } from '../src/core/holidays.js';
-import { daySummary, monthSummary, weekSummary, payBalance, rateImpact } from '../src/core/calc.js';
+import { daySummary, monthSummary, weekSummary, payBalance, rateImpact, firstShiftDay } from '../src/core/calc.js';
 import * as store from '../src/core/store.js';
 import { dateKey } from '../src/core/time.js';
 
@@ -128,6 +128,61 @@ test('riepiloghi e saldi', () => {
   assert.equal(monthSummary(stateWith(), '2026-11').hoursBalanceMin, null);
 });
 
+test('data di inizio del conteggio: obiettivo ore e saldo paga', () => {
+  const st = stateWith([
+    { start: '2026-10-28T08:00', end: '2026-10-28T12:00' },   // ottobre: 4 h
+    { start: '2026-11-02T08:00', end: '2026-11-02T16:00' },   // 8 h
+    { start: '2026-11-16T08:00', end: '2026-11-16T14:00' },   // 6 h
+    { start: '2026-11-20T08:00', end: '2026-11-20T12:00' },   // 4 h
+  ], { monthlyTargetHours: 20 });
+  store.savePayment(st, { date: '2026-10-30', amount: 30 });
+  store.savePayment(st, { date: '2026-11-18', amount: 50 });
+
+  // senza data tutto conta
+  let m = monthSummary(st, '2026-11');
+  assert.equal(m.countedMin, 18 * 60);
+  assert.equal(m.hoursBalanceMin, -2 * 60);
+  assert.equal(m.beforeStart, false);
+  assert.deepEqual(payBalance(st), { earned: 220, paid: 80, due: 140 });
+
+  // data a metà mese: si contano le ore e i soldi dal 16, l'obiettivo del mese resta intero
+  st.settings.startDate = '2026-11-16';
+  m = monthSummary(st, '2026-11');
+  assert.equal(m.netMin, 18 * 60);                       // il riepilogo del mese resta completo
+  assert.equal(m.pay, 180);
+  assert.equal(m.countedMin, 10 * 60);
+  assert.equal(m.countedFrom, '2026-11-16');
+  assert.equal(m.hoursBalanceMin, -10 * 60);
+  assert.deepEqual(payBalance(st), { earned: 100, paid: 50, due: 50 });   // il pagamento di ottobre non conta
+  const oct = monthSummary(st, '2026-10');
+  assert.equal(oct.beforeStart, true);
+  assert.equal(oct.hoursBalanceMin, null);
+  assert.equal(monthSummary(st, '2026-12').beforeStart, false);
+  assert.equal(monthSummary(st, '2026-12').countedFrom, null);
+
+  // data il primo del mese: nessun mese parziale
+  st.settings.startDate = '2026-11-01';
+  assert.equal(monthSummary(st, '2026-11').countedFrom, null);
+  assert.equal(monthSummary(st, '2026-11').countedMin, 18 * 60);
+
+  // data futura: ancora niente da contare
+  st.settings.startDate = '2026-12-01';
+  assert.deepEqual(payBalance(st), { earned: 0, paid: 0, due: 0 });
+  assert.equal(monthSummary(st, '2026-11').beforeStart, true);
+});
+
+test('primo turno registrato e validazione della data di inizio', () => {
+  assert.equal(firstShiftDay(stateWith()), null);
+  const st = stateWith([{ start: '2026-11-20T08:00', end: '2026-11-20T12:00' }, { start: '2026-11-03T22:00', end: '2026-11-04T02:00' }]);
+  assert.equal(firstShiftDay(st), '2026-11-03');
+  const keep = store.importBackup(JSON.stringify({ version: 1, settings: { startDate: '2026-11-16' }, shifts: [] }));
+  assert.equal(keep.settings.startDate, '2026-11-16');
+  for (const bad of ['16/11/2026', 'domani', '2026-13', 5]) {
+    assert.equal(store.importBackup(JSON.stringify({ version: 1, settings: { startDate: bad }, shifts: [] })).settings.startDate, '');
+  }
+  assert.equal(store.emptyState().settings.startDate, '');
+});
+
 test('backup: andata e ritorno, file non validi rifiutati', () => {
   const st = stateWith([{ start: '2026-11-17T08:00', end: '2026-11-17T12:00', note: 'bar' }], { rate: 12.5 });
   store.savePayment(st, { date: '2026-11-30', amount: 50 });
@@ -169,7 +224,7 @@ test('backup delle versioni precedenti: turni aperti scartati, assenze e campi v
   assert.equal(old.shifts.length, 1);
   assert.deepEqual(Object.keys(old.shifts[0]).sort(), ['end', 'id', 'note', 'rate', 'start']);
   assert.deepEqual(Object.keys(old).sort(), ['payments', 'settings', 'shifts', 'version']);
-  assert.deepEqual(Object.keys(old.settings).sort(), ['currency', 'monthlyTargetHours', 'rate', 'reminder']);
+  assert.deepEqual(Object.keys(old.settings).sort(), ['currency', 'monthlyTargetHours', 'rate', 'reminder', 'startDate']);
   assert.equal(old.settings.rate, 11);
   assert.equal(daySummary(old, '2026-11-17').pay, 44);
 });

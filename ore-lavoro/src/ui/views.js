@@ -1,7 +1,7 @@
 // Le quattro schermate. Ogni funzione restituisce HTML a partire dallo stato.
 import {
   dateKey, dayOf, timeOf, addDays, weekStart, monthKey, monthRange, parseDay,
-  fmtDuration, fmtMoney, fmtDay, fmtMonth,
+  fmtDuration, fmtMoney, fmtDay, fmtMonth, fmtDate,
 } from '../core/time.js';
 import { holidayName } from '../core/holidays.js';
 import {
@@ -232,18 +232,23 @@ export function summaryView(state, ui, now) {
   const sel = ui.chartDay && ui.chartDay.startsWith(ym) ? ui.chartDay
     : (today.startsWith(ym) ? today : (best ? best.day : `${ym}-01`));
 
-  const hoursBalance = m.hoursBalanceMin === null
-    ? empty('Nessun obiettivo impostato', 'Inserisci le ore mensili in Impostazioni per vedere il saldo.')
-    : `<div class="ring-row">
-        ${ring(Math.round((m.netMin / m.targetMin) * 100))}
-        <div class="pairs">
-          ${pair('Obiettivo', fmtDuration(m.targetMin))}
-          ${pair('Saldo ore', `${m.hoursBalanceMin > 0 ? '+' : ''}${fmtDuration(m.hoursBalanceMin)}`, m.hoursBalanceMin < 0 ? 'neg' : 'pos')}
+  const start = s.startDate;
+  const startNote = start ? `<span class="note">dal ${fmtDate(start)}</span>` : '';
+  const hoursBalance = m.beforeStart
+    ? empty('Prima dell\'inizio del conteggio', `Obiettivo e saldo contano dal ${fmtDate(start)}.`)
+    : m.hoursBalanceMin === null
+      ? empty('Nessun obiettivo impostato', 'Inserisci le ore mensili in Impostazioni per vedere il saldo.')
+      : `<div class="ring-row">
+          ${ring(Math.round((m.countedMin / m.targetMin) * 100))}
+          <div class="pairs">
+            ${pair('Obiettivo', fmtDuration(m.targetMin))}
+            ${pair('Saldo ore', `${m.hoursBalanceMin > 0 ? '+' : ''}${fmtDuration(m.hoursBalanceMin)}`, m.hoursBalanceMin < 0 ? 'neg' : 'pos')}
+          </div>
         </div>
-      </div>`;
+        ${m.countedFrom ? `<p class="hint">Ore contate dal ${fmtDate(m.countedFrom)}. L'obiettivo di questo mese è quello intero.</p>` : ''}`;
 
   const paymentRows = payments.length ? payments.map((p) => `<button class="row" data-action="edit-payment" data-id="${p.id}">
-      <span class="row-main"><b>${cap(fmtDay(p.date, { short: true }))}</b>${p.note ? `<small>${esc(p.note)}</small>` : ''}</span>
+      <span class="row-main"><b>${cap(fmtDay(p.date, { short: true }))}</b>${p.note ? `<small>${esc(p.note)}</small>` : ''}${start && p.date < start ? '<small>Prima dell\'inizio del conteggio</small>' : ''}</span>
       <span class="row-side"><b>${fmtMoney(p.amount, cur)}</b></span>
     </button>`).join('') : empty('Nessun pagamento questo mese', 'Registra quanto hai ricevuto per calcolare il saldo.');
 
@@ -268,15 +273,15 @@ export function summaryView(state, ui, now) {
       </div>
     </section>
     <section class="card">
-      <h2>Saldo ore</h2>
+      <h2>Saldo ore ${startNote}</h2>
       ${hoursBalance}
     </section>
     <section class="card">
-      <h2>Saldo paga</h2>
+      <h2>Saldo paga ${startNote}</h2>
       ${pair('Da incassare', fmtMoney(bal.due, cur), `big ${bal.due < 0 ? 'neg' : ''}`, ic('wallet', 'money'))}
       <div class="pairs row-2">
-        ${pair('Maturato in totale', fmtMoney(bal.earned, cur), '', ic('trending-up', 'money'))}
-        ${pair('Ricevuto in totale', fmtMoney(bal.paid, cur), '', ic('banknote', 'money'))}
+        ${pair(start ? 'Maturato' : 'Maturato in totale', fmtMoney(bal.earned, cur), '', ic('trending-up', 'money'))}
+        ${pair(start ? 'Ricevuto' : 'Ricevuto in totale', fmtMoney(bal.paid, cur), '', ic('banknote', 'money'))}
       </div>
       <h3>Pagamenti del mese <span>${fmtMoney(m.payments, cur)}</span></h3>
       ${paymentRows}
@@ -308,6 +313,16 @@ export function settingsView(state, native) {
     <section class="card">
       <h2>Obiettivo</h2>
       ${numField('monthlyTargetHours', 'Obiettivo ore mensili', 'h')}
+    </section>
+    <section class="card">
+      <h2>Inizio del conteggio</h2>
+      <label class="field"><span>Conta da</span>
+        <input type="date" data-setting="startDate" value="${s.startDate}"></label>
+      <div class="btn-row">
+        <button class="btn ghost" data-action="start-first" ${state.shifts.length ? '' : 'disabled'}>Primo turno</button>
+        <button class="btn ghost" data-action="start-clear" ${s.startDate ? '' : 'disabled'}>Dall'inizio</button>
+      </div>
+      <p class="hint">Obiettivo ore e saldo paga (maturato, ricevuto, da incassare) contano solo da questo giorno. Turni e pagamenti precedenti restano nell'app ma non entrano in questi conteggi. Nel mese della data l'obiettivo resta intero.</p>
     </section>
     <section class="card">
       <h2>Promemoria</h2>

@@ -2,8 +2,8 @@
 import { Capacitor } from '@capacitor/core';
 import { App } from '@capacitor/app';
 import * as store from './core/store.js';
-import { rateImpact } from './core/calc.js';
-import { dateKey, dayOf, timeOf, addDays, addMonths, monthKey, fmtMoney } from './core/time.js';
+import { rateImpact, firstShiftDay } from './core/calc.js';
+import { dateKey, dayOf, timeOf, addDays, addMonths, monthKey, fmtMoney, fmtDate } from './core/time.js';
 import { todayView, calendarView, summaryView, settingsView, readoutHtml, chartText, esc, count } from './ui/views.js';
 import { syncReminders, askPermission } from './platform/notifications.js';
 import { exportFile } from './platform/files.js';
@@ -250,6 +250,18 @@ const actions = {
     commit();
     toast('Eliminato');
   },
+  'start-first': () => {
+    const day = firstShiftDay(state);
+    if (!day) return;
+    state.settings.startDate = day;
+    commit();
+    toast(`Il conteggio parte dal ${fmtDate(day)}`);
+  },
+  'start-clear': () => {
+    state.settings.startDate = '';
+    commit();
+    toast('Il conteggio parte dall\'inizio');
+  },
   'reminder-day': (el) => {
     const day = Number(el.dataset.day);
     const days = state.settings.reminder.days;
@@ -289,7 +301,7 @@ view.addEventListener('change', async (e) => {
     if (!Number.isFinite(value) || value < 0) { toast('Valore non valido.'); render(); return; }
   } else {
     value = el.value;
-    if (!value) { render(); return; }
+    if (!value && key !== 'startDate') { render(); return; }   // la data di inizio si può svuotare
   }
   if (key === 'reminder.enabled' && value && native && !(await askPermission())) {
     toast('Permesso notifiche negato: attivalo dalle impostazioni di Android.');
@@ -314,7 +326,7 @@ view.addEventListener('change', async (e) => {
   }
   if (key.startsWith('reminder.')) state.settings.reminder[key.slice(9)] = value;
   else state.settings[key] = value;
-  commit({ redraw: el.type === 'checkbox' });
+  commit({ redraw: el.type === 'checkbox' || key === 'startDate' });
 });
 
 $('#file').addEventListener('change', async (e) => {

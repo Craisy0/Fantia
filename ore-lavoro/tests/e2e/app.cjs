@@ -115,7 +115,7 @@ async function main(scheme) {
   assert.match(paga, /Tariffa oraria/);
   assert.doesNotMatch(paga, /Maggiorazione|Domenica|Fascia|Straord/);
   assert.equal(await page.locator('[data-setting]').evaluateAll((els) => els.map((e) => e.dataset.setting).sort().join(',')),
-    'monthlyTargetHours,rate,reminder.enabled,reminder.time');
+    'monthlyTargetHours,rate,reminder.enabled,reminder.time,startDate');
   await page.fill('[data-setting=monthlyTargetHours]', '20'); await page.locator('[data-setting=monthlyTargetHours]').blur();
   await page.fill('[data-setting=rate]', '12.5'); await page.locator('[data-setting=rate]').blur();
   // Con turni già registrati a 10 €/h il cambio di tariffa chiede se ricalcolarli: qui si sceglie "solo i turni nuovi"
@@ -191,6 +191,34 @@ async function main(scheme) {
   await p3.fill('[data-setting=rate]', '20'); await p3.locator('[data-setting=rate]').blur();
   assert.equal(await p3.locator('#confirm[open]').count(), 0);
   assert.deepEqual(p3.errors, []);
+
+  // Data di inizio del conteggio: obiettivo ore e saldo paga
+  const dated = JSON.stringify({ version: 1, settings: { rate: 10, currency: '€', monthlyTargetHours: 20, reminder: { enabled: false, time: '18:00', days: [] } },
+    shifts: [3, 16, 17].map((d) => ({ id: 'd' + d, start: `2026-11-${String(d).padStart(2, '0')}T08:00`, end: `2026-11-${String(d).padStart(2, '0')}T12:00`, rate: 10, note: '' })),
+    payments: [{ id: 'p', date: '2026-11-05', amount: 30, note: '' }] });
+  const p4 = await mk(`if (!localStorage.getItem('ore-lavoro:v1')) localStorage.setItem('ore-lavoro:v1', ${JSON.stringify(dated)});`);
+  const rie = async () => { await p4.click('[data-tab=riepilogo]'); return (await p4.innerText('#view')).replace(/\s+/g, ' '); };
+  const setStart = async (v) => { await p4.click('[data-tab=impostazioni]'); await p4.fill('[data-setting=startDate]', v); await p4.locator('[data-setting=startDate]').blur(); };
+  let t = await rie();
+  assert.match(t, /60%/); assert.match(t, /Da incassare 90,00 €/);            // 12 h su 20; 120 − 30
+  assert.doesNotMatch(t, /Ore contate dal|Prima dell'inizio del conteggio/);
+  await setStart('2026-11-16');                                                // a metà mese
+  t = await rie();
+  assert.match(t, /Saldo ore dal 16 nov 2026/); assert.match(t, /40%/);        // 8 h su 20
+  assert.match(t, /-12h 00m/); assert.match(t, /Ore contate dal 16 nov 2026/);
+  assert.match(t, /Saldo paga dal 16 nov 2026/); assert.match(t, /Da incassare 80,00 €/);   // il pagamento del 5 non conta
+  assert.match(t, /12h 00m lavorate/);                                         // il riepilogo del mese resta completo
+  assert.match(t, /Prima dell'inizio del conteggio/);                           // il pagamento del 5 è segnato come fuori dal conteggio
+  await p4.click('[data-tab=impostazioni]'); await p4.click('[data-action=start-clear]');
+  assert.equal(await p4.inputValue('[data-setting=startDate]'), '');
+  assert.equal(await p4.locator('[data-action=start-clear]').isDisabled(), true);
+  assert.match(await rie(), /60%/);
+  await p4.click('[data-tab=impostazioni]'); await p4.click('[data-action=start-first]');
+  assert.equal(await p4.inputValue('[data-setting=startDate]'), '2026-11-03');
+  t = await rie(); assert.match(t, /Da incassare 90,00 €/); assert.match(t, /Ore contate dal 3 nov 2026/);   // il 3 non è il 1°: mese parziale
+  await setStart('2026-12-01');                                                // data futura
+  t = await rie(); assert.match(t, /Prima dell'inizio del conteggio/); assert.match(t, /Da incassare 0,00 €/);
+  assert.deepEqual(p4.errors, []);
 
   // Dati salvati dalle versioni precedenti: turno aperto scartato, assenze e campi vecchi ignorati
   const old = JSON.stringify({ version: 1,
