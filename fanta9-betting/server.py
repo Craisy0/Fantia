@@ -762,15 +762,19 @@ class Store:
         return lambda_da_proiezione(punti, formula, lambda_default), 'modello_giocatori'
 
     def _probabilita_1x2_girone_andata(self, squadra_a, squadra_b, giornata):
-        """Come _probabilita_1x2, ma usa il modello a livello giocatore (formazioni titolari reali
-        statiche + calendario reale + forza da listone) invece della proiezione FantaLab/media
-        storica/default: solo per questo mercato, le partite settimanali 1X2 restano invariate."""
+        """Come _probabilita_1x2, ma usa il modello a livello giocatore (fantamedia reale, moduli
+        Mantra, indisponibili) invece della proiezione FantaLab: solo per questo mercato, le
+        partite settimanali 1X2 restano invariate. Il pareggio ha parametri propri (calibrati sui
+        risultati reali GOTTA con le lambda di questo modello, piu' compresse di quelle delle
+        proiezioni settimanali), con fallback su quelli del mercato 1X2."""
         lam_a, _ = self.stima_lambda_giocatori(squadra_a, giornata)
         lam_b, _ = self.stima_lambda_giocatori(squadra_b, giornata)
         max_gol = self.config['quote']['max_gol_simulati']
         p1_raw, _, p2_raw = calcola_probabilita_1x2(lam_a, lam_b, max_gol)
-        px = stima_probabilita_pareggio(lam_a, lam_b, self.config['quote']['pareggio_base'],
-                                         self.config['quote']['pareggio_decadimento'])
+        cfg = self.config.get('girone_andata', {})
+        pareggio_base = cfg.get('pareggio_base', self.config['quote']['pareggio_base'])
+        pareggio_decadimento = cfg.get('pareggio_decadimento', self.config['quote']['pareggio_decadimento'])
+        px = stima_probabilita_pareggio(lam_a, lam_b, pareggio_base, pareggio_decadimento)
         return combina_pareggio(p1_raw, p2_raw, px)
 
     def simula_vincitore_girone_andata(self, n_simulazioni=None):
