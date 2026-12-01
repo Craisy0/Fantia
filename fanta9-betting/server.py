@@ -200,8 +200,11 @@ class Store:
         L'eleggibilita' di un giocatore non si basa piu' su uno snapshot manuale di chi e' titolare
         (troppo soggetto a restare vecchio): conta solo se ha presenze reali (data/fantamedia_reale_cache.json)
         e non e' nella lista negativa degli indisponibili (data/indisponibili.json)."""
-        self._indisponibili_set = {
-            chiave_giocatore(g['club'], g['nome']) for g in self.indisponibili.get('giocatori', [])
+        # chiave -> prima giornata di Serie A in cui torna utilizzabile (None = fuori per tutto
+        # il resto del girone d'andata)
+        self._indisponibili = {
+            chiave_giocatore(g['club'], g['nome']): g.get('rientro_giornata_serie_a')
+            for g in self.indisponibili.get('giocatori', [])
         }
         self._fantamedia_index = {}
         for g in self.fantamedia_reale.get('giocatori', []):
@@ -640,6 +643,13 @@ class Store:
             return None
         return self._migliore_formazione(candidati)[0]
 
+    def _indisponibile(self, club, nome, giornata_serie_a):
+        chiave = chiave_giocatore(club, nome)
+        if chiave not in self._indisponibili:
+            return False
+        rientro = self._indisponibili[chiave]
+        return rientro is None or giornata_serie_a < rientro
+
     def _candidati_squadra(self, squadra_gotta, giornata_serie_a):
         rosa = self.rose_gotta.get(squadra_gotta)
         if not rosa:
@@ -649,7 +659,7 @@ class Store:
             nome = giocatore['nome']
             club = giocatore['club']
             ruolo = giocatore['ruolo']
-            if chiave_giocatore(club, nome) in self._indisponibili_set:
+            if self._indisponibile(club, nome, giornata_serie_a):
                 continue
             punteggio_base = self._punteggio_reale_giocatore(club, nome, ruolo)
             if punteggio_base is None:

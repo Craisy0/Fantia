@@ -1,17 +1,309 @@
 {
- "_descrizione": "Lista negativa (non positiva) dei giocatori di Serie A attualmente indisponibili (infortunio/squalifica confermati), usata dal modello a livello giocatore del girone d'andata per escluderli dal calcolo anche se hanno fantamedia reale buona. Sostituisce il vecchio concetto di 'titolari_reali.json' positivo (lista di chi e' titolare): ora l'eleggibilita' di un giocatore si basa sui dati reali in data/fantamedia_reale_cache.json (presenze + fantamedia), non su uno snapshot manuale di chi gioca titolare. Questa lista va invece ricontrollata e aggiornata ad ogni ricalcolo del girone d'andata (vedi PROCESSO_GIRONE_ANDATA.md) incrociando un elenco aggregato di indisponibili di tutta la Serie A.",
+ "_descrizione": "Lista negativa dei giocatori di Serie A indisponibili (infortunio/squalifica), usata dal modello a livello giocatore del girone d'andata. rientro_giornata_serie_a e' la prima giornata di Serie A in cui il giocatore torna utilizzabile: prima di quella e' escluso, da quella in poi conta di nuovo (null = fuori per tutto il resto del girone d'andata). Fonte: verifica giocatore per giocatore del 2026-12-01 (scheda fantacalcio.it con lo stato giornata per giornata, pagina indisponibili e probabili formazioni della 14a). Mappatura dei rientri (14a = 6/12, 15a = 13/12, 16a = 20/12, 17a = 2-3/1, 18a = 6/1, 22a = ultima prima del 1/2): 'prossimo turno' o 'prima meta' di dicembre' -> 15a; 'meta'' o 'seconda meta'' di dicembre' -> 16a; 'fine dicembre' o 'da (inizio) gennaio' -> 17a; 'fine gennaio' -> 22a; febbraio o oltre -> null. Va riverificata ad ogni ricalcolo del girone d'andata (vedi PROCESSO_GIRONE_ANDATA.md).",
  "giocatori": [
-  {"nome": "Martinez L.", "club": "INT", "motivo": "infortunio muscolare flessori, rientro atteso meta' novembre 2026", "aggiornato": "2026-11-09"},
-  {"nome": "Di Lorenzo", "club": "NAP", "motivo": "lesione distrattiva adduttore, tentativo di recupero da fine novembre 2026", "aggiornato": "2026-11-09"},
-  {"nome": "Locatelli", "club": "JUV", "motivo": "rottura menisco esterno, operato, rientro possibile da febbraio 2027", "aggiornato": "2026-11-09"},
-  {"nome": "Kalulu", "club": "JUV", "motivo": "lesione muscolare ischiocrurali, rientro atteso fine novembre 2026", "aggiornato": "2026-11-09"},
-  {"nome": "Gaetano", "club": "ATA", "motivo": "distrazione adduttori, rientro atteso fine novembre 2026", "aggiornato": "2026-11-09"},
-  {"nome": "Zaccagni", "club": "LAZ", "motivo": "lesione quadricipite, rientro atteso fine novembre 2026", "aggiornato": "2026-11-09"},
-  {"nome": "Miranda J.", "club": "BOL", "motivo": "lesione bicipite femorale, rientro atteso fine novembre 2026", "aggiornato": "2026-11-09"},
-  {"nome": "Saelemaekers", "club": "MIL", "motivo": "operato alla caviglia destra, stop lungo (fonti discordanti su rientro)", "aggiornato": "2026-11-09"},
-  {"nome": "Kean", "club": "COM", "motivo": "fastidio alla tibia, recupero possibile da inizio dicembre 2026", "aggiornato": "2026-11-09"},
-  {"nome": "Romero D.", "club": "PAR", "motivo": "lussazione acromion-claveare spalla destra", "aggiornato": "2026-11-09"},
-  {"nome": "Raimondo", "club": "FRO", "motivo": "lesione multilegamentosa caviglia, rientro atteso meta' dicembre 2026/gennaio 2027", "aggiornato": "2026-11-09"},
-  {"nome": "Svilar", "club": "ROM", "motivo": "infortunio, rientro atteso dopo la sosta di novembre 2026", "aggiornato": "2026-11-09"}
+  {
+   "nome": "Bartesaghi",
+   "club": "MIL",
+   "motivo": "Il cursore di fascia dei rossoneri fuori causa lunedì scorso a Cagliari per una peritendinite alla gamba destra, da valutare in vista di domenica a San Siro contro il Parma nella 14a giornata.",
+   "rientro_giornata_serie_a": 15,
+   "rientro_nota": "da valutare per la 14a",
+   "aggiornato": "2026-12-01"
+  },
+  {
+   "nome": "Buongiorno",
+   "club": "NAP",
+   "motivo": "il difensore operato nella seconda metà di luglio al menisco del ginocchio destro. Sta recuperando lentamente, ipotizziamo possa tornare arruolabile da fine dicembre.",
+   "rientro_giornata_serie_a": 17,
+   "rientro_nota": "fine dicembre",
+   "aggiornato": "2026-12-01"
+  },
+  {
+   "nome": "Kean",
+   "club": "COM",
+   "motivo": "l'attaccante si sottoporrà a nuove cure per un problema osseo alla gamba destra. Ipotizziamo un recupero da fine gennaio, ma la situazione rimane da monitorare.",
+   "rientro_giornata_serie_a": 22,
+   "rientro_nota": "fine gennaio, situazione da monitorare",
+   "aggiornato": "2026-12-01"
+  },
+  {
+   "nome": "Taylor K.",
+   "club": "LAZ",
+   "motivo": "Il centrocampista il 25 novembre non ha terminato l'allenamento a causa di un edema muscolare alla gamba che lo ha poi escluso a Torino contro i granata. Da valutare, ma dovrebbe saltare il match di domenica contro l'Atalanta all'Olimpico e provare a tornare convocabile nel derby della 15a giornata di A.",
+   "rientro_giornata_serie_a": 15,
+   "rientro_nota": "salta la 14a, punta al derby della 15a",
+   "aggiornato": "2026-12-01"
+  },
+  {
+   "nome": "Romero D.",
+   "club": "PAR",
+   "motivo": "l'attaccante KO il 7 novembre contro il Bologna vittima in campo di una lussazione acromion-claveare della spalla destra. Recuperabile dalla metà di dicembre.",
+   "rientro_giornata_serie_a": 16,
+   "rientro_nota": "meta' dicembre",
+   "aggiornato": "2026-12-01"
+  },
+  {
+   "nome": "Vergara",
+   "club": "NAP",
+   "motivo": "il centrocampista azzurro fermo dal 21 novembre per una lesione di alto grado del bicipite femorale della coscia sinistra. Lungo stop e ipotizziamo un rientro da febbraio.",
+   "rientro_giornata_serie_a": null,
+   "rientro_nota": "da febbraio",
+   "aggiornato": "2026-12-01"
+  },
+  {
+   "nome": "Cacciamani",
+   "club": "TOR",
+   "motivo": "l'ala dei granata KO il 28 novembre contro la Lazio vittima di un guaio muscolare alla gamba che andrà valutato. Assente di certo domenica a Genova contro il Grifone.",
+   "rientro_giornata_serie_a": 15,
+   "rientro_nota": "assente di certo nella 14a",
+   "aggiornato": "2026-12-01"
+  },
+  {
+   "nome": "Davis K.",
+   "club": "UDI",
+   "motivo": "l'attaccante condizionato da noie muscolari all'adduttore e, dopo aver saltato le sfide contro Bologna e Fiorentina, rischia di star fuori anche nel prossimo turno di campionato contro la Juventus. Da valutare.",
+   "rientro_giornata_serie_a": 15,
+   "rientro_nota": "rischia anche la 14a",
+   "aggiornato": "2026-12-01"
+  },
+  {
+   "nome": "Grabara",
+   "club": "JUV",
+   "motivo": "Il portiere out dal 20 settembre per una lesione al crociato anteriore del ginocchio destro. Operazione chirurgica e lungo stop, rientro da aprile.",
+   "rientro_giornata_serie_a": null,
+   "rientro_nota": "da aprile",
+   "aggiornato": "2026-12-01"
+  },
+  {
+   "nome": "Locatelli",
+   "club": "JUV",
+   "motivo": "il metronomo del centrocampo bianconero ha rimediato la rottura del menisco esterno del ginocchio. Verrà operato a Lione a stretto giro. Lungo stop e possibilità di rivederlo in campo da febbraio.",
+   "rientro_giornata_serie_a": null,
+   "rientro_nota": "da febbraio",
+   "aggiornato": "2026-12-01"
+  },
+  {
+   "nome": "Milla",
+   "club": "COM",
+   "motivo": "il centrocampista KO il 29 novembre contro la Juve vittima di un guaio muscolare alla gamba che andrà valutato. Assente di certo sabato a Monza.",
+   "rientro_giornata_serie_a": 15,
+   "rientro_nota": "assente di certo nella 14a",
+   "aggiornato": "2026-12-01"
+  },
+  {
+   "nome": "Santos A.",
+   "club": "NAP",
+   "motivo": "l'ala offensiva azzurra KO il 18 ottobre a Venezia, vittima di una lesione distrattiva di medio grado del bicipite femorale sinistro. Recuperabile dalla prima metà di dicembre.",
+   "rientro_giornata_serie_a": 15,
+   "rientro_nota": "prima meta' di dicembre",
+   "aggiornato": "2026-12-01"
+  },
+  {
+   "nome": "Colombo",
+   "club": "GEN",
+   "motivo": "L'attaccante KO il 22 novembre sul campo del Sassuolo vittima di una lesione del legamento crociato anteriore del ginocchio destro, campionato chiuso anzitempo.",
+   "rientro_giornata_serie_a": null,
+   "rientro_nota": "campionato finito (crociato)",
+   "aggiornato": "2026-12-01"
+  },
+  {
+   "nome": "Marusic",
+   "club": "LAZ",
+   "motivo": "Il montenegrino frenato ancora da un fastidio muscolare alla gamba, condizioni che restano valutare ma non ci sarà nel prossimo turno di campionato.",
+   "rientro_giornata_serie_a": 15,
+   "rientro_nota": "non ci sara' nella 14a",
+   "aggiornato": "2026-12-01"
+  },
+  {
+   "nome": "Meret",
+   "club": "NAP",
+   "motivo": "Il portiere KO il 19 novembre in allenamento vittima della frattura della quinta vertebra lombare e ipotizziamo un rientro in campo da gennaio.",
+   "rientro_giornata_serie_a": 17,
+   "rientro_nota": "da gennaio",
+   "aggiornato": "2026-12-01"
+  },
+  {
+   "nome": "Yildiz",
+   "club": "JUV",
+   "motivo": "l'attaccante turco, dopo la gara di Frosinone (23 agosto), ha lamentato un problema al piede. Operato il 31 agosto di osteosintesi della frattura della base del V metatarso del piede sinistro, sta ora riprendendo il lavoro sul campo d'allenamento. Rientro possibile tra i convocati dalla seconda metà di dicembre.",
+   "rientro_giornata_serie_a": 16,
+   "rientro_nota": "convocabile dalla seconda meta' di dicembre",
+   "aggiornato": "2026-12-01"
+  },
+  {
+   "nome": "Carnesecchi",
+   "club": "ATA",
+   "motivo": "il portiere KO per un lesione del menisco mediale del ginocchio sinistro dalla sfida del 22 novembre contro l'Inter. Recuperabile da inizio gennaio.",
+   "rientro_giornata_serie_a": 17,
+   "rientro_nota": "da inizio gennaio",
+   "aggiornato": "2026-12-01"
+  },
+  {
+   "nome": "Chukwueze",
+   "club": "MIL",
+   "motivo": "Il nigeriano dal 21 ottobre fermato dalla rottura del tendine del muscolo tensore della fascia lata dell'anca sinistra. Operato il 4 novembre, lungo stop. Ipotesi di rientro in campo da aprile.",
+   "rientro_giornata_serie_a": null,
+   "rientro_nota": "da aprile",
+   "aggiornato": "2026-12-01"
+  },
+  {
+   "nome": "Gabbia",
+   "club": "MIL",
+   "motivo": "il difensore KO l'11 ottobre contro il Sassuolo vittima di una lesione del flessore della coscia sinistra con parziale interessamento tendineo. Lo stop sarà lungo, anche con la terapia conservativa. Ipotesi rientro in campo da fine febbraio.",
+   "rientro_giornata_serie_a": null,
+   "rientro_nota": "da fine febbraio",
+   "aggiornato": "2026-12-01"
+  },
+  {
+   "nome": "Rensch",
+   "club": "ROM",
+   "motivo": "Il difensore KO a Manchester in Champions League il 3 novembre per una lesione di primo grado dell'adduttore lungo di destra, poi il 24 novembre nuovo stop muscolare (lesione di secondo grado all'addutore sinistro). Rientro in campo dalla seconda metà di dicembre.",
+   "rientro_giornata_serie_a": 16,
+   "rientro_nota": "seconda meta' di dicembre",
+   "aggiornato": "2026-12-01"
+  },
+  {
+   "nome": "Saelemaekers",
+   "club": "MIL",
+   "motivo": "Il belga fermo da inizio ottobre per un problema alla caviglia destra e operata il 13 ottobre. Stop lungo e lo rivedremo in campo nel 2027 inoltrato (ipotesi da febbraio).",
+   "rientro_giornata_serie_a": null,
+   "rientro_nota": "da febbraio",
+   "aggiornato": "2026-12-01"
+  },
+  {
+   "nome": "Terracciano",
+   "club": "MIL",
+   "motivo": "il portiere non al meglio per noie fisiche, a rischio forfait anche nel prossimo turno di campionato contro il Parma. Condizioni da valutare nei prossimi allenamenti.",
+   "rientro_giornata_serie_a": 15,
+   "rientro_nota": "a rischio forfait nella 14a",
+   "aggiornato": "2026-12-01"
+  },
+  {
+   "nome": "Baldanzi",
+   "club": "GEN",
+   "motivo": "Il calciatore non al meglio ed escluso dai convocati contro l'Inter sabato scorso. Da valutare in settimana verso la sfida di domenica nella 14a giornata in casa contro il Toro.",
+   "rientro_giornata_serie_a": 15,
+   "rientro_nota": "da valutare per la 14a",
+   "aggiornato": "2026-12-01"
+  },
+  {
+   "nome": "Bastoni",
+   "club": "INT",
+   "motivo": "Il difensore il 25 novembre in Champions League ha dovuto lasciare il campo per un risentimento al quadricipite della coscia sinistra, proverà a tornare arruolabile dalla metà di dicembre.",
+   "rientro_giornata_serie_a": 16,
+   "rientro_nota": "meta' dicembre",
+   "aggiornato": "2026-12-01"
+  },
+  {
+   "nome": "Rodriguez Je.",
+   "club": "COM",
+   "motivo": "Il calciatore si è infortunato in allenamento il 20 ottobre vittima di un problema muscolare al quadricipite alto. Rimane da valutare per stabilire i tempi di recupero, si ipotizza un ritorno in campo dalla seconda metà di dicembre.",
+   "rientro_giornata_serie_a": 16,
+   "rientro_nota": "seconda meta' di dicembre",
+   "aggiornato": "2026-12-01"
+  },
+  {
+   "nome": "Viery",
+   "club": "FIO",
+   "motivo": "il difensore costretto al cambio il 23 novembre a Monza per una esione del capo lungo del bicipite femorale della coscia sinistra, recuperabile dalla seconda metà di dicembre.",
+   "rientro_giornata_serie_a": 16,
+   "rientro_nota": "seconda meta' di dicembre",
+   "aggiornato": "2026-12-01"
+  },
+  {
+   "nome": "De Gea",
+   "club": "FIO",
+   "motivo": "il portiere viola il 29 novembre a Udine costretto al cambio per un guaio muscolare alla gamba che andrà valutato. Assente lunedì contro il Cagliari.",
+   "rientro_giornata_serie_a": 15,
+   "rientro_nota": "assente nella 14a",
+   "aggiornato": "2026-12-01"
+  },
+  {
+   "nome": "Kolo Muani",
+   "club": "JUV",
+   "motivo": "squalificato nella 14a e 15a giornata di campionato",
+   "rientro_giornata_serie_a": 16,
+   "rientro_nota": "squalificato nella 14a e 15a",
+   "aggiornato": "2026-12-01"
+  },
+  {
+   "nome": "Konè I.",
+   "club": "SAS",
+   "motivo": "il centrocampista canadese vittima a giugno nella gara dei Mondiali di una rottura di tibia e perone. Operato, punta a tornare in campo da fine dicembre.",
+   "rientro_giornata_serie_a": 17,
+   "rientro_nota": "fine dicembre",
+   "aggiornato": "2026-12-01"
+  },
+  {
+   "nome": "Kvernadze",
+   "club": "FRO",
+   "motivo": "il georgiano non al meglio per un risentimento del muscolo peroneo lungo di sinistra che lo terrà fuori sabato contro l'Inter. Da valutare nei prossimi giorni in vista della 15a giornata di A.",
+   "rientro_giornata_serie_a": 15,
+   "rientro_nota": "fuori nella 14a, da valutare per la 15a",
+   "aggiornato": "2026-12-01"
+  },
+  {
+   "nome": "Tavares N.",
+   "club": "LAZ",
+   "motivo": "il terzino dei biancocelesti costretto al cambio l'8 novembre a Napoli a causa di un guaio muscolare al flessore della gamba. Recuperabile dalla metà di dicembre, proverà a esserci nel derby.",
+   "rientro_giornata_serie_a": 15,
+   "rientro_nota": "punta al derby della 15a",
+   "aggiornato": "2026-12-01"
+  },
+  {
+   "nome": "Adzic",
+   "club": "SAS",
+   "motivo": "Il centrocampista fermo da metà novembre a causa di un fastidio al ginocchio (gli accertamenti diagnostici hanno evidenziato un piccolo distacco osteo-condrale) e operato il 26 novembre. Lungo stop, la sua stagione è, presumibilmente, terminata anzitempo.",
+   "rientro_giornata_serie_a": null,
+   "rientro_nota": "stagione presumibilmente finita (operato)",
+   "aggiornato": "2026-12-01"
+  },
+  {
+   "nome": "Raspadori",
+   "club": "ATA",
+   "motivo": "l'attaccante fuori a fine novembre contro il Lecce per un sovraccarico al flessore della coscia destra. Condizioni da valutare, ma non ci sarà neppure domenica contro la Lazio all'Olimpico.",
+   "rientro_giornata_serie_a": 15,
+   "rientro_nota": "fuori anche nella 14a",
+   "aggiornato": "2026-12-01"
+  },
+  {
+   "nome": "Belghali",
+   "club": "TOR",
+   "motivo": "il cursore di fascia granata condizionato da un'infiammazione al ginocchio e fuori causa sabato scorso contro la Lazio. Verso il forfait anche domenica a Genova, da valutarer in vista della 15a giornata di A.",
+   "rientro_giornata_serie_a": 15,
+   "rientro_nota": "verso il forfait nella 14a, da valutare per la 15a",
+   "aggiornato": "2026-12-01"
+  },
+  {
+   "nome": "Calhanoglu",
+   "club": "INT",
+   "motivo": "il turco il 22 novembre a Bergamo ha ravvisato un risentimento muscolare ai flessori della coscia destra, rientro in campo dalla seconda metà di dicembre.",
+   "rientro_giornata_serie_a": 16,
+   "rientro_nota": "seconda meta' di dicembre",
+   "aggiornato": "2026-12-01"
+  },
+  {
+   "nome": "Lobotka",
+   "club": "NAP",
+   "motivo": "lo slovacco il 28 ottobre vittima a Monza di una lesione della sindesmosi tibio-peroneale senza instabilità, associata a lesione di basso grado del LPAA della caviglia sinistra. Recuperabile dalla metà di dicembre.",
+   "rientro_giornata_serie_a": 16,
+   "rientro_nota": "meta' dicembre",
+   "aggiornato": "2026-12-01"
+  },
+  {
+   "nome": "Gonzalez N.",
+   "club": "JUV",
+   "motivo": "problema muscolare al polpaccio destro, da valutare la convocazione contro l'Udinese (14a).",
+   "rientro_giornata_serie_a": 15,
+   "rientro_nota": "in dubbio nella 14a (polpaccio)",
+   "aggiornato": "2026-12-01"
+  },
+  {
+   "nome": "Martinez Jo.",
+   "club": "INT",
+   "motivo": "contusione alla coscia, in dubbio contro il Frosinone (14a).",
+   "rientro_giornata_serie_a": 15,
+   "rientro_nota": "in dubbio nella 14a (contusione alla coscia)",
+   "aggiornato": "2026-12-01"
+  }
  ]
 }
