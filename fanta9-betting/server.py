@@ -59,6 +59,12 @@ def normalize(s):
     return s.strip()
 
 
+def chiave_giocatore(club, nome):
+    # Le fonti esterne cambiano grafia (es. "N'Dicka" -> "Ndicka", "Ciss&#xE8; A."): confronto
+    # senza accenti, apostrofi, punti e spazi, altrimenti il giocatore sparisce dal calcolo.
+    return club, normalize(nome).replace(' ', '')
+
+
 def now_str():
     return time.strftime('%Y-%m-%d %H:%M:%S')
 
@@ -195,11 +201,11 @@ class Store:
         (troppo soggetto a restare vecchio): conta solo se ha presenze reali (data/fantamedia_reale_cache.json)
         e non e' nella lista negativa degli indisponibili (data/indisponibili.json)."""
         self._indisponibili_set = {
-            (g['club'], g['nome']) for g in self.indisponibili.get('giocatori', [])
+            chiave_giocatore(g['club'], g['nome']) for g in self.indisponibili.get('giocatori', [])
         }
         self._fantamedia_index = {}
         for g in self.fantamedia_reale.get('giocatori', []):
-            self._fantamedia_index[(g['squadra'], g['nome'])] = g
+            self._fantamedia_index[chiave_giocatore(g['squadra'], g['nome'])] = g
         # fantamedia attesa 'di base' per ruolo (prior per lo shrinkage sui campioni piccoli),
         # calcolata sui soli giocatori con un minimo di partite per non farla sporcare da outlier
         # di 1-2 presenze.
@@ -609,7 +615,7 @@ class Store:
         giocatore con fantamedia alta su 2-3 presenze pesa come un titolare fisso da 10 presenze,
         mentre e' solo rumore statistico). Ritorna None se il giocatore non ha presenze reali
         registrate (quindi non sta effettivamente giocando)."""
-        dati = self._fantamedia_index.get((club, nome))
+        dati = self._fantamedia_index.get(chiave_giocatore(club, nome))
         if not dati or dati['presenze'] < 2:
             return None
         k = self.config.get('girone_andata', {}).get('fantamedia_k_presenze', 5)
@@ -643,7 +649,7 @@ class Store:
             nome = giocatore['nome']
             club = giocatore['club']
             ruolo = giocatore['ruolo']
-            if (club, nome) in self._indisponibili_set:
+            if chiave_giocatore(club, nome) in self._indisponibili_set:
                 continue
             punteggio_base = self._punteggio_reale_giocatore(club, nome, ruolo)
             if punteggio_base is None:
