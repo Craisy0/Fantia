@@ -565,7 +565,9 @@ class Store:
         return combina_pareggio(p1_raw, p2_raw, px)
 
     # -- modello a livello giocatore (solo per il girone d'andata): forza squadra giornata =
-    # somma quotazione_mantra * fattore_avversario dei migliori 11 titolari reali statici --
+    # somma delle fantamedie reali (corrette per il numero di presenze) dell'undici migliore
+    # schierabile in un modulo Mantra ufficiale, esclusi gli indisponibili di quella giornata.
+    # Procedura di aggiornamento dei dati: PROCESSO_GIRONE_ANDATA.md --
 
     def _gol_pp_squadra_reale(self, club, chiave):
         v = self.stats_serie_a.get(club)
@@ -600,7 +602,9 @@ class Store:
         # la fantamedia reale (scala stretta, ~4-9 per quasi tutti), lo stesso fattore grezzo ha
         # troppo peso relativo e puo' scavalcare un giocatore nettamente piu' forte solo per un
         # abbinamento fortunato (es. un panchinario con poche presenze sopra un top player con
-        # avversario piu' ostico). Verificato il 2026-11-09 sul caso Cucca.
+        # avversario piu' ostico). Verificato il 2026-11-09 sul caso Cucca. Su richiesta
+        # dell'utente l'esponente in config.json e' ora 0: fattore disattivato del tutto (vale 1.0
+        # per tutti), la funzione resta solo per poterlo riattivare dalla configurazione.
         esponente = self.config.get('girone_andata', {}).get('fattore_avversario_esponente', 1.0)
         return fattore ** esponente if fattore > 0 else fattore
 
@@ -627,11 +631,12 @@ class Store:
         return (presenze * dati['fantamedia'] + k * prior) / (presenze + k)
 
     def punti_proiettati_giocatori(self, squadra_gotta, giornata):
-        """Miglior 11 (1 portiere migliore + 10 di movimento migliori) tra i giocatori della rosa
-        che hanno presenze reali in stagione e non sono infortunati/squalificati, pesati per
-        fantamedia reale (corretta per il numero di presenze, vedi _punteggio_reale_giocatore) e
-        per la difficolta' del loro avversario reale. Ritorna None se manca un dato indispensabile
-        (calendario Serie A o rosa non disponibili per quella giornata/squadra)."""
+        """Punteggio dell'undici migliore (portiere + 10 di movimento disposti negli slot di un
+        modulo Mantra ufficiale, vedi _migliore_formazione) tra i giocatori della rosa che hanno
+        almeno 2 presenze reali in stagione e non sono indisponibili in quella giornata, pesati per
+        fantamedia reale (corretta per il numero di presenze, vedi _punteggio_reale_giocatore).
+        Ritorna None se manca un dato indispensabile (calendario Serie A o rosa non disponibili
+        per quella giornata/squadra)."""
         giornata_serie_a = giornata + 3  # GOTTA parte dalla 4a giornata di Serie A
         if str(giornata_serie_a) not in self.calendario_serie_a:
             return None

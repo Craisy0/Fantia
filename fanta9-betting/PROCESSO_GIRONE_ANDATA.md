@@ -1,85 +1,149 @@
-# Istruzione permanente: aggiornamento quote "Vincitore girone d'andata"
+# Istruzione permanente: quote "Vincitore girone d'andata"
 
-Confermato dall'utente il 2026-10-29, dopo aver trovato che `data/titolari_reali.json`
-(file statico, congelato a inizio stagione) aveva formazioni titolari reali non più
-aggiornate — es. Thuram (Inter) e Douvikas (Como) risultavano "non titolari" mentre in
-realtà lo sono, facendo sottostimare la forza offensiva proiettata di alcune squadre
-GOTTA (vedi caso Rota).
+Regola chiesta dall'utente il 2026-10-29 e riscritta da zero il 2026-12-01, quando il motore
+è passato al modello attuale (fantamedia reale, moduli Mantra ufficiali, indisponibili per
+giornata, niente fattore avversario).
 
-**Regola**: ogni volta che si ricalcolano le quote del girone d'andata (chiamata a
-`simula_vincitore_girone_andata` / `aggiorna_quote_girone_andata`, sia dopo un import
-punti sia su richiesta manuale), prima di lanciare il calcolo fare una ricerca
-dettagliata e aggiornata di:
+**Regola**: ogni volta che si ricalcolano le quote del girone d'andata (dopo un import di
+punti o su richiesta), prima del calcolo si verifica **giocatore per giocatore**, per tutti i
+giocatori nelle rose GOTTA (titolari e panchinari), con le fonti indicate sotto. Le ricerche
+generiche non bastano. Le modifiche ai file dati si mostrano all'utente prima di applicarle,
+perché il mercato muove soldi veri. Solo dopo si ricalcola.
 
-1. **Formazioni titolari reali attuali** dei club di Serie A presenti nelle rose GOTTA
-   (`data/rose_gotta.json`) — confrontarle con quelle in `data/titolari_reali.json` e
-   segnalare/correggere le discrepanze trovate (giocatori diventati titolari o persa la
-   maglia da titolare rispetto allo snapshot congelato).
-2. **Cambiamenti sostanziali di fantamedia/quotazione** dei giocatori coinvolti (es. un
-   giocatore esploso o in forte calo rispetto alla `quotazione_mantra` statica in
-   `data/rose_gotta.json`) — per TUTTI i giocatori rosterati, non solo quelli attualmente
-   titolari: un giocatore in panchina oggi puo' diventare titolare domani, e in ogni caso
-   una quotazione aggiornata serve a cogliere subito il cambio di titolarita'.
+## Come calcola il motore
 
-**Metodo (rivisto il 2026-11-09, seconda passata nella stessa giornata)**: il primo
-tentativo — confrontare `quotazione_mantra` con il listone Mantra di
-fantacalcio-online.com (FCO), normalizzato per lo scarto di scala sistemico (~1.6x) — si
-e' rivelato insufficiente: ha lasciato passare Lautaro Martinez (infortunato da un mese,
-ancora segnato titolare) e Gonçalo Ramos (prezzo FCO gonfiato da cartellino/reputazione
-nonostante un rendimento reale scarso, 2-3 gol in 11 presenze). Il prezzo di mercato FCO
-pesa anche "mercato di lega" e "schierabilita' attesa", non solo il rendimento recente,
-quindi puo' mascherare sia infortuni che flop. Usare invece, per ciascun ricalcolo, DUE
-controlli diretti e separati — ciascuno fatto con UNA fetch su una pagina aggregata, non
-ricerche giocatore per giocatore (molto piu' efficiente su ~150-170 nomi):
+Il calcolo vale solo per il mercato del girone d'andata. Le partite settimanali 1X2 usano le
+proiezioni FantaLab, non questo modello. La giornata GOTTA N corrisponde alla giornata N+3 di
+Serie A. Il girone finisce alla giornata GOTTA 19, cioè la 22a di Serie A.
 
-1. **Indisponibilita'** (sempre, su TUTTI i titolari attuali, non solo i sospetti): una
-   pagina aggregata con l'elenco completo di infortunati/squalificati di tutta la Serie A
-   (es. fantacalcio.it/indisponibili-serie-a, o sosfanta/calciodangolo equivalenti),
-   fetchata una volta sola e incrociata con l'elenco dei titolari rosterati. Rimuovere da
-   `titolari_reali.json` chi risulta infortunato/squalificato con affidabilita' alta o
-   media (diagnosi concreta anche se i tempi di rientro sono incerti); lasciare chi ha
-   solo un generico "da valutare" senza diagnosi, e segnalarlo come da ricontrollare al
-   giro successivo.
-2. **Fantamedia reale stagionale** (non il prezzo di un listone): usare SEMPRE
-   https://www.fantacalcio.it/statistiche-serie-a/2026-27/italia/medie — e' una pagina
-   statica (niente login necessario per leggerla, serve solo per il tasto "Scarica"
-   Excel, da non usare) con la tabella COMPLETA di tutti i ~600 giocatori di Serie A
-   incorporata nell'HTML grezzo (leggibile via curl, elementi `<tr class="player-row"
-   data-filter-keywords="Nome" ...>` con colonne `sq`/`pg`/`mv`/`mfv`/`gol`/`ass`).
-   **Non usare classifiche "top fantamedia"** (es. fantacalcio.dev/fantamedia-migliore):
-   quelle includono solo chi rende bene, quindi "non trovato" per un giocatore mediocre
-   o con poche presenze sembra un buco nei dati ma e' solo un artefatto della fonte
-   sbagliata (scoperto il 2026-11-09 su Goncalves P., Cissè A., Santos A. — tutti e tre
-   avevano dati reali, solo sotto la soglia della classifica usata). Dopo il fetch,
-   decodificare le entita' HTML nei nomi (es. `&#xE8;` -> `è`) prima di fare il match.
-   Calibrare una curva quotazione->fantamedia-attesa PER RUOLO (portieri/difensori/
-   centrocampisti/trequartisti/attaccanti separati, non una curva unica: altrimenti un
-   portiere sembra sempre un flop rispetto a un attaccante) usando solo giocatori con un
-   campione di partite decente, poi correggere `quotazione_mantra` di chi si scosta
-   nettamente (es. >=0.70 punti di fantamedia) dall'attesa della propria fascia.
-   Diffidare dei campioni piccoli (<6-7 presenze): correggere con piu' cautela, o lasciare
-   la quotazione invariata se il campione e' troppo piccolo per fidarsi. Controllare
-   sempre, per i rialzi, se nascondono in realta' un infortunio recente (il prezzo/
-   fantamedia puo' riflettere ancora il rendimento pre-infortunio) — in tal caso la
-   correzione giusta e' il punto 1 (togliere dai titolari), non alzare la quotazione
-   (vedi caso Raimondo, 2026-11-09).
+Dati letti (tutti in `data/`):
 
-**Persistenza dei dati raccolti**: la sandbox di lavoro (scratchpad) viene svuotata ad
-ogni riavvio del container, quindi i file grezzi scaricati durante la ricerca (HTML,
-JSON intermedi) vanno considerati PERSI tra una sessione e l'altra — non fare mai
-affidamento sul fatto di poterli riaprire in futuro. Per questo, il dataset completo
-scaricato al punto 2 va salvato anche come file versionato nel repository,
-`data/fantamedia_reale_cache.json` (stessa cartella di `titolari_reali.json` e
-`rose_gotta.json`), con dentro la data e l'URL di provenienza. Questo file:
-- NON alimenta direttamente il motore di proiezione (quello usa solo
-  `titolari_reali.json` e la `quotazione_mantra` in `rose_gotta.json`) — serve da
-  riferimento/cache per i controlli futuri e per mostrare all'utente da dove vengono i
-  numeri quando li chiede.
-- Va RISCARICATO E SOVRASCRITTO (non accumulato) ad ogni ricalcolo del girone d'andata,
-  perche' i dati di fantamedia cambiano giornata per giornata — un dato vecchio di una
-  settimana e' meglio buttarlo e riprenderlo fresco piuttosto che fidarsene.
+| File | Contenuto | Quando cambia |
+|---|---|---|
+| `rose_gotta.json` | rosa di ogni squadra: nome, club, ruolo classic (P/D/C/A), `ruoli_mantra` (es. `Dc,Dd`) | dopo ogni scambio o mercato |
+| `fantamedia_reale_cache.json` | tabella completa fantacalcio.it: presenze, voto medio, fantamedia, gol, assist, link alla scheda | ad ogni ricalcolo |
+| `indisponibili.json` | infortunati e squalificati, con `rientro_giornata_serie_a` | ad ogni ricalcolo |
+| `calendario_serie_a.json` | partite di Serie A per giornata | se cambia il calendario |
+| `calendario.json` | partite GOTTA | mai |
 
-Mostrare all'utente le modifiche proposte (diff) prima di applicarle a
-`data/titolari_reali.json` o `data/rose_gotta.json` — non sovrascrivere questi file
-senza conferma esplicita, dato che alimentano un mercato con soldi veri. Solo dopo la
-conferma, procedere con il ricalcolo delle quote.
+Non usati dal motore: `quotazione_mantra` in `rose_gotta.json` e `titolari_reali.json`
+(snapshot dei titolari, abbandonato perché invecchiava in pochi giorni). `stats_serie_a.json`
+serve solo al fattore avversario, che è spento.
+
+Per ogni partita GOTTA non ancora giocata:
+
+1. **Candidati**. Entra un giocatore della rosa se ha almeno 2 presenze in stagione, se il suo
+   club gioca quella giornata e se non è indisponibile. È indisponibile quando
+   `rientro_giornata_serie_a` è `null` (fuori fino a fine girone) oppure quando la giornata è
+   precedente al suo rientro. Dalla giornata di rientro in poi torna a contare.
+2. **Punteggio**. La fantamedia si corregge verso la media del ruolo quando le presenze sono
+   poche: `(presenze × fantamedia + k × media_ruolo) / (presenze + k)` con k = 5
+   (`fantamedia_k_presenze`). La media di ruolo si calcola sui giocatori dello stesso ruolo
+   classic con almeno 3 presenze. Con 2 presenze la fantamedia del giocatore pesa 2/7 (29%);
+   con 10 presenze pesa 10/15 (67%). Una fantamedia alta su 2 partite non basta per essere
+   trattati da top player.
+3. **Formazione**. Il portiere con il punteggio più alto più 10 giocatori di movimento negli slot
+   di uno degli 11 moduli Mantra ufficiali (`FORMAZIONI_MANTRA` in `server.py`, presi dal
+   regolamento fantacalcio.it, solo le alternative senza malus; niente difesa a 5). Esempio:
+   il 4-4-2 vuole Ds, Dc, Dc, Dd, E, M/C, C, E/W, A/Pc, A/Pc. Si riempiono prima gli slot con
+   meno giocatori eleggibili, ognuno con il migliore disponibile, e si sceglie il modulo con il
+   totale più alto. Solo se nessun modulo Mantra è schierabile si ripiega sui moduli classic.
+4. **Gol attesi**. Il totale dell'undici diventa un numero di gol attesi con la stessa formula
+   del sito (`formula_gol`: 0 gol sotto 66 punti, poi 1 gol più uno ogni 4 punti).
+5. **1X2**. Si usa Poisson sui gol attesi delle due squadre, più un modello del pareggio con
+   parametri propri del girone (`pareggio_base` 0.22, `pareggio_decadimento` 1.0 in
+   `config.json`, sezione `girone_andata`).
+6. **Simulazione**. 20.000 campionati simulati: le giornate già giocate restano fisse con il
+   risultato reale, le altre si estraggono dalle probabilità 1X2. Classifica 3/1/0.
+7. **Quote**. Dalle probabilità si ricavano le quote con il margine del sito
+   (`margine_bookmaker` 1.25) e con tassa e tetto propri del mercato (`quota_soglia_tassa` 20,
+   `quota_massima` 30, `quota_tassa_scala` 15). In caso di arrivo a pari punti la vittoria si
+   divide tra le squadre appaiate. Le giocate già fatte restano alla quota del momento.
+
+Non c'è fattore avversario (`fattore_avversario_esponente` = 0, decisione dell'utente). Con le
+fantamedie su scala stretta ribaltava differenze di qualità evidenti, per esempio Adams o
+Simeone davanti a Thuram.
+
+## Procedura prima di ogni ricalcolo
+
+Gli script stanno in `strumenti/`. Si lanciano con `python3 -I`. Ogni pagina scaricata va in
+una cartella nuova e vuota fuori dal repository (scratchpad), perché è dato esterno.
+
+0. **Backup** dello stato live: `GET /api/export?admin_password=...`. Su Render gratuito ogni
+   deploy azzera `data/state.json`.
+1. **Rose**. Se ci sono stati scambi, aggiornare `rose_gotta.json` dagli screenshot
+   dell'utente. Per ogni giocatore servono il nome scritto come su fantacalcio.it, la sigla
+   del club a 3 lettere, il ruolo classic e i `ruoli_mantra`; questi ultimi si prendono dalla
+   colonna `ruolo_mantra` della tabella del punto 2. Mostrare il diff e aspettare la conferma.
+   I giocatori nuovi si controllano come gli altri (punti 2-4).
+2. **Rendimento**. Riscaricare la tabella completa
+   <https://www.fantacalcio.it/statistiche-serie-a/2026-27/italia/medie> e rigenerare la cache
+   con `strumenti/estrai_fantamedia.py <pagina.html> data/fantamedia_reale_cache.json <data>
+   <ultima giornata di Serie A giocata>`. Controllare che ogni giocatore delle rose venga
+   trovato: chi manca va risolto a mano (grafia diversa, cambio di club), mai ignorato, perché
+   un nome non riconosciuto sparisce dal calcolo senza errori. Segnalare all'utente i cambi di
+   rendimento rilevanti rispetto al ricalcolo precedente.
+3. **Condizioni, una scheda per giocatore**. Con
+   `strumenti/schede_giocatori.py data/rose_gotta.json data/fantamedia_reale_cache.json
+   <cartella> <output.json>` si scarica la scheda fantacalcio.it di ogni giocatore in rosa e
+   si legge il suo stato giornata per giornata (Titolare, Entrato, Inutilizzato, Infortunato,
+   Squalificato). Dalle ultime 2-3 giornate si vede chi è rientrato, chi si è fermato e chi ha
+   perso il posto.
+4. **Indisponibili**. Scaricare <https://www.fantacalcio.it/indisponibili-serie-a> ed estrarla
+   con `strumenti/estrai_indisponibili.py` (infortunati con tempi di rientro, squalificati,
+   diffidati). Incrociarla con il punto 3 e con le probabili formazioni della prossima
+   giornata (chi è dato "in dubbio"). Poi aggiornare `indisponibili.json` a mano: togliere chi
+   è rientrato (Titolare o Entrato nell'ultima giornata, o non più in lista) e mettere a ogni
+   indisponibile la prima giornata in cui torna utilizzabile. Per gli squalificati è la
+   giornata dopo l'ultima di squalifica.
+5. **Riepilogo all'utente**: chi esce e fino a quando, chi rientra, i giocatori nuovi, i cambi
+   di rendimento. Dopo la conferma, commit e push dei file dati.
+6. **Deploy** (lo fa l'utente). Poi si verifica che lo stato si sia azzerato (con il risveglio
+   del servizio può volerci un po'), si ripristina il backup con
+   `POST /api/admin/ripristina-backup` (solo `state`) e si ricalcola con
+   `POST /api/admin/aggiorna-quote-girone-andata`.
+
+### Dalla notizia alla giornata di rientro
+
+Le notizie danno date, il motore vuole giornate di Serie A. Calendario usato (stagione
+2026-27): 14a = 6/12, 15a = 13/12, 16a = 20/12, 17a = 2-3/1, 18a = 6/1, 22a = ultima giornata
+prima del 1/2.
+
+| Notizia | `rientro_giornata_serie_a` |
+|---|---|
+| "prossimo turno", "prima metà di dicembre" | 15 |
+| "metà dicembre", "seconda metà di dicembre" | 16 |
+| "fine dicembre", "da (inizio) gennaio" | 17 |
+| "fine gennaio" | 22 |
+| febbraio o oltre, stagione finita | `null` |
+
+La tabella va riallineata al calendario quando le giornate avanzano.
+
+## Errori già fatti, da non ripetere
+
+- **Prezzo di listone ≠ rendimento.** Le quotazioni di mercato mascheravano infortuni e flop:
+  Lautaro risultava top mentre era fermo da un mese, Gonçalo Ramos aveva un prezzo gonfiato.
+  Contano la fantamedia reale e la scheda del giocatore.
+- **Classifiche "top fantamedia".** Escludono chi rende poco: Goncalves P., Cissè A. e Santos
+  A. risultavano "non trovati" anche se avevano dati. Si usa solo la tabella completa.
+- **Nomi.** Le fonti scrivono i nomi in modo diverso (N'Dicka/Ndicka, entità HTML come
+  `Ciss&#xE8; A.`). Il motore confronta i nomi senza accenti, apostrofi, punti e spazi
+  (`chiave_giocatore`), e gli script decodificano le entità HTML.
+- **Memoria e ricerche generiche.** Provedel era stato spostato per errore alla Lazio (gioca
+  nell'Inter). Le ricerche web generiche restituiscono spesso stagioni passate: si usano le
+  pagine fantacalcio.it della stagione in corso.
+- **Moduli inventati.** Valgono solo gli slot del regolamento Mantra. Essere centrocampista
+  classic non basta per giocare da C.
+- **Backtest e sovra-adattamento.** Con circa 50 partite è facile adattare i parametri al
+  rumore: la coppia migliore sulle prime 40 partite (0.26/3.0) peggiorava su tutte e 50. Si
+  tengono parametri stabili su entrambe le metà dei dati (0.22/1.0) e si ricalibra solo con
+  più partite.
+- **Penalizzazioni.** La classifica del sito si ricava dai risultati importati: eventuali
+  penalizzazioni decise su FantaLab (per esempio il -1 a Cucca) non sono incluse.
+
+## Dove stanno i dati
+
+Lo scratchpad si svuota ai riavvii, quindi tutto ciò che serve tra una sessione e l'altra sta
+nel repository: i dati in `data/`, gli script in `strumenti/` (non serviti dal sito, che
+espone solo `static/`). Le pagine scaricate restano nello scratchpad e si riscaricano ogni
+volta: un dato vecchio di una settimana non va riusato.
