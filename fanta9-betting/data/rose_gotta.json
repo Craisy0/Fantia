@@ -1,14 +1,6 @@
 {
- "_descrizione": "Rose GOTTA (fonte: export utente rose.csv), un giocatore per riga: nome (cognome fantacalcio), club reale di appartenenza, ruolo classico (P/D/C/A), quotazione Mantra. Usato dal modello a livello giocatore del mercato 'Vincitore girone d'andata'.",
+ "_descrizione": "Rose GOTTA (fonte: export utente rose.csv), un giocatore per riga: nome (cognome fantacalcio), club reale di appartenenza, ruolo classico (P/D/C/A), quotazione Mantra. Usato dal modello a livello giocatore del mercato 'Vincitore girone d'andata'. Aggiornata il 2026-12-01 dagli screenshot FantaLab dell'utente dopo gli scambi/svincoli: i giocatori nuovi prendono club e ruoli Mantra dalla tabella fantacalcio.it (data/fantamedia_reale_cache.json). quotazione/quotazione_mantra non sono piu' usate dal motore (null per i nuovi).",
  "Davide": [
-  {
-   "nome": "Meret",
-   "club": "NAP",
-   "ruolo": "P",
-   "ruoli_mantra": "Por",
-   "quotazione": 11,
-   "quotazione_mantra": 11
-  },
   {
    "nome": "Milinkovic-Savic V.",
    "club": "NAP",
@@ -24,6 +16,14 @@
    "ruoli_mantra": "Por",
    "quotazione": 7,
    "quotazione_mantra": 4
+  },
+  {
+   "nome": "Contini",
+   "club": "NAP",
+   "ruolo": "P",
+   "ruoli_mantra": "Por",
+   "quotazione": null,
+   "quotazione_mantra": null
   },
   {
    "nome": "Pavlovic",
@@ -90,6 +90,14 @@
    "quotazione_mantra": 18
   },
   {
+   "nome": "Marin R.",
+   "club": "NAP",
+   "ruolo": "D",
+   "ruoli_mantra": "Dc",
+   "quotazione": null,
+   "quotazione_mantra": null
+  },
+  {
    "nome": "Diouf",
    "club": "INT",
    "ruolo": "C",
@@ -154,14 +162,6 @@
    "quotazione_mantra": 11
   },
   {
-   "nome": "Gnonto",
-   "club": "FIO",
-   "ruolo": "A",
-   "ruoli_mantra": "W,A",
-   "quotazione": 7,
-   "quotazione_mantra": 8
-  },
-  {
    "nome": "Mora",
    "club": "ROM",
    "ruolo": "C",
@@ -178,20 +178,20 @@
    "quotazione_mantra": 7
   },
   {
+   "nome": "Gnonto",
+   "club": "FIO",
+   "ruolo": "A",
+   "ruoli_mantra": "W,A",
+   "quotazione": 7,
+   "quotazione_mantra": 8
+  },
+  {
    "nome": "Krstovic",
    "club": "ATA",
    "ruolo": "A",
    "ruoli_mantra": "Pc",
    "quotazione": 18,
    "quotazione_mantra": 27
-  },
-  {
-   "nome": "Colombo",
-   "club": "GEN",
-   "ruolo": "A",
-   "ruoli_mantra": "Pc",
-   "quotazione": 11,
-   "quotazione_mantra": 8
   },
   {
    "nome": "Yildiz",
@@ -284,12 +284,12 @@
    "quotazione_mantra": 7
   },
   {
-   "nome": "Saelemaekers",
-   "club": "MIL",
-   "ruolo": "C",
-   "ruoli_mantra": "E,W",
-   "quotazione": 11,
-   "quotazione_mantra": 12
+   "nome": "Bracaglia",
+   "club": "FRO",
+   "ruolo": "D",
+   "ruoli_mantra": "Ds,Dc",
+   "quotazione": null,
+   "quotazione_mantra": null
   },
   {
    "nome": "Frendrup",
@@ -348,14 +348,6 @@
    "quotazione_mantra": 11
   },
   {
-   "nome": "Neres",
-   "club": "NAP",
-   "ruolo": "A",
-   "ruoli_mantra": "W,A",
-   "quotazione": 5,
-   "quotazione_mantra": 6
-  },
-  {
    "nome": "Zaccagni",
    "club": "LAZ",
    "ruolo": "C",
@@ -378,6 +370,14 @@
    "ruoli_mantra": "T,A",
    "quotazione": 23,
    "quotazione_mantra": 26
+  },
+  {
+   "nome": "Neres",
+   "club": "NAP",
+   "ruolo": "A",
+   "ruoli_mantra": "W,A",
+   "quotazione": 5,
+   "quotazione_mantra": 6
   },
   {
    "nome": "Pellegrino M.",
@@ -648,22 +648,6 @@
    "quotazione_mantra": 6
   },
   {
-   "nome": "Jimenez A.",
-   "club": "FIO",
-   "ruolo": "D",
-   "ruoli_mantra": "Ds,Dd,E",
-   "quotazione": 7,
-   "quotazione_mantra": 8
-  },
-  {
-   "nome": "Tavares N.",
-   "club": "LAZ",
-   "ruolo": "D",
-   "ruoli_mantra": "Ds,E",
-   "quotazione": 7,
-   "quotazione_mantra": 11
-  },
-  {
    "nome": "Kamara H.",
    "club": "UDI",
    "ruolo": "D",
@@ -680,20 +664,36 @@
    "quotazione_mantra": 5
   },
   {
+   "nome": "Dragusin",
+   "club": "FIO",
+   "ruolo": "D",
+   "ruoli_mantra": "Dc",
+   "quotazione": 7,
+   "quotazione_mantra": 7
+  },
+  {
+   "nome": "Abankwah",
+   "club": "UDI",
+   "ruolo": "D",
+   "ruoli_mantra": "Dc,Dd",
+   "quotazione": null,
+   "quotazione_mantra": null
+  },
+  {
+   "nome": "Floriani Mussolini",
+   "club": "LAZ",
+   "ruolo": "D",
+   "ruoli_mantra": "Dd,E",
+   "quotazione": null,
+   "quotazione_mantra": null
+  },
+  {
    "nome": "Coulibaly L.",
    "club": "LEC",
    "ruolo": "C",
    "ruoli_mantra": "M,C",
    "quotazione": 7,
    "quotazione_mantra": 10
-  },
-  {
-   "nome": "Bernabè",
-   "club": "PAR",
-   "ruolo": "C",
-   "ruoli_mantra": "C",
-   "quotazione": 7,
-   "quotazione_mantra": 7
   },
   {
    "nome": "Douglas Luiz",
@@ -720,28 +720,12 @@
    "quotazione_mantra": 4
   },
   {
-   "nome": "Atta",
-   "club": "FIO",
-   "ruolo": "C",
-   "ruoli_mantra": "C,T",
-   "quotazione": 15,
-   "quotazione_mantra": 15
-  },
-  {
    "nome": "Loftus-Cheek",
    "club": "MIL",
    "ruolo": "C",
    "ruoli_mantra": "C,T",
    "quotazione": 4,
    "quotazione_mantra": 4
-  },
-  {
-   "nome": "Kvernadze",
-   "club": "FRO",
-   "ruolo": "A",
-   "ruoli_mantra": "W,A",
-   "quotazione": 8,
-   "quotazione_mantra": 18
   },
   {
    "nome": "Conceicao",
@@ -752,14 +736,6 @@
    "quotazione_mantra": 12
   },
   {
-   "nome": "Boga",
-   "club": "JUV",
-   "ruolo": "A",
-   "ruoli_mantra": "W,A",
-   "quotazione": 6,
-   "quotazione_mantra": 7
-  },
-  {
    "nome": "Baturina",
    "club": "COM",
    "ruolo": "C",
@@ -768,20 +744,44 @@
    "quotazione_mantra": 20
   },
   {
+   "nome": "Matic",
+   "club": "SAS",
+   "ruolo": "C",
+   "ruoli_mantra": "M,C",
+   "quotazione": 6,
+   "quotazione_mantra": 7
+  },
+  {
+   "nome": "Njie",
+   "club": "FIO",
+   "ruolo": "C",
+   "ruoli_mantra": "W,A",
+   "quotazione": null,
+   "quotazione_mantra": null
+  },
+  {
+   "nome": "Kvernadze",
+   "club": "FRO",
+   "ruolo": "A",
+   "ruoli_mantra": "W,A",
+   "quotazione": 8,
+   "quotazione_mantra": 18
+  },
+  {
+   "nome": "Boga",
+   "club": "JUV",
+   "ruolo": "A",
+   "ruoli_mantra": "W,A",
+   "quotazione": 6,
+   "quotazione_mantra": 7
+  },
+  {
    "nome": "Maldini",
    "club": "CAG",
    "ruolo": "A",
    "ruoli_mantra": "T,A",
    "quotazione": 7,
    "quotazione_mantra": 18
-  },
-  {
-   "nome": "Raimondo",
-   "club": "FRO",
-   "ruolo": "A",
-   "ruoli_mantra": "Pc",
-   "quotazione": 11,
-   "quotazione_mantra": 10
   },
   {
    "nome": "Kolo Muani",
@@ -818,20 +818,20 @@
    "quotazione_mantra": 11
   },
   {
-   "nome": "Grabara",
-   "club": "JUV",
-   "ruolo": "P",
-   "ruoli_mantra": "Por",
-   "quotazione": 1,
-   "quotazione_mantra": 1
-  },
-  {
    "nome": "Okoye",
    "club": "UDI",
    "ruolo": "P",
    "ruoli_mantra": "Por",
    "quotazione": 9,
    "quotazione_mantra": 6
+  },
+  {
+   "nome": "Neto",
+   "club": "JUV",
+   "ruolo": "P",
+   "ruoli_mantra": "Por",
+   "quotazione": null,
+   "quotazione_mantra": null
   },
   {
    "nome": "Balerdi",
@@ -914,14 +914,6 @@
    "quotazione_mantra": 6
   },
   {
-   "nome": "Locatelli",
-   "club": "JUV",
-   "ruolo": "C",
-   "ruoli_mantra": "M,C",
-   "quotazione": 9,
-   "quotazione_mantra": 10
-  },
-  {
    "nome": "Gaetano",
    "club": "ATA",
    "ruolo": "C",
@@ -970,20 +962,20 @@
    "quotazione_mantra": 7
   },
   {
-   "nome": "Santos A.",
-   "club": "NAP",
-   "ruolo": "A",
-   "ruoli_mantra": "W,A",
-   "quotazione": 14,
-   "quotazione_mantra": 15
-  },
-  {
    "nome": "Isaksen",
    "club": "LAZ",
    "ruolo": "C",
    "ruoli_mantra": "W,A",
    "quotazione": 9,
    "quotazione_mantra": 19
+  },
+  {
+   "nome": "Adopo",
+   "club": "CAG",
+   "ruolo": "C",
+   "ruoli_mantra": "M,C",
+   "quotazione": null,
+   "quotazione_mantra": null
   },
   {
    "nome": "Malen",
@@ -1008,17 +1000,17 @@
    "ruoli_mantra": "Pc",
    "quotazione": 19,
    "quotazione_mantra": 13
+  },
+  {
+   "nome": "Noslin",
+   "club": "LAZ",
+   "ruolo": "A",
+   "ruoli_mantra": "A",
+   "quotazione": null,
+   "quotazione_mantra": null
   }
  ],
  "Ale": [
-  {
-   "nome": "De Marzi",
-   "club": "ROM",
-   "ruolo": "P",
-   "ruoli_mantra": "Por",
-   "quotazione": 1,
-   "quotazione_mantra": 1
-  },
   {
    "nome": "Gollini",
    "club": "ROM",
@@ -1036,6 +1028,14 @@
    "quotazione_mantra": 18
   },
   {
+   "nome": "Vasquez D.",
+   "club": "ROM",
+   "ruolo": "P",
+   "ruoli_mantra": "Por",
+   "quotazione": null,
+   "quotazione_mantra": null
+  },
+  {
    "nome": "Badiashile",
    "club": "NAP",
    "ruolo": "D",
@@ -1050,14 +1050,6 @@
    "ruoli_mantra": "Dc",
    "quotazione": 6,
    "quotazione_mantra": 6
-  },
-  {
-   "nome": "Dragusin",
-   "club": "FIO",
-   "ruolo": "D",
-   "ruoli_mantra": "Dc",
-   "quotazione": 7,
-   "quotazione_mantra": 7
   },
   {
    "nome": "Comuzzo",
@@ -1113,6 +1105,22 @@
    "ruolo": "D",
    "ruoli_mantra": "Dd,E",
    "quotazione": 8,
+   "quotazione_mantra": 8
+  },
+  {
+   "nome": "Carlos Augusto",
+   "club": "INT",
+   "ruolo": "D",
+   "ruoli_mantra": "Ds,B,E",
+   "quotazione": null,
+   "quotazione_mantra": null
+  },
+  {
+   "nome": "Jimenez A.",
+   "club": "FIO",
+   "ruolo": "D",
+   "ruoli_mantra": "Ds,Dd,E",
+   "quotazione": 7,
    "quotazione_mantra": 8
   },
   {
@@ -1180,14 +1188,6 @@
    "quotazione_mantra": 12
   },
   {
-   "nome": "Kean",
-   "club": "COM",
-   "ruolo": "A",
-   "ruoli_mantra": "Pc",
-   "quotazione": 25,
-   "quotazione_mantra": 19
-  },
-  {
    "nome": "Pinamonti",
    "club": "LAZ",
    "ruolo": "A",
@@ -1230,12 +1230,12 @@
    "quotazione_mantra": 1
   },
   {
-   "nome": "Carnesecchi",
-   "club": "ATA",
+   "nome": "Stankovic F.",
+   "club": "VEN",
    "ruolo": "P",
    "ruoli_mantra": "Por",
-   "quotazione": 17,
-   "quotazione_mantra": 17
+   "quotazione": null,
+   "quotazione_mantra": null
   },
   {
    "nome": "N'Dicka",
@@ -1252,14 +1252,6 @@
    "ruoli_mantra": "Dc",
    "quotazione": 8,
    "quotazione_mantra": 8
-  },
-  {
-   "nome": "Gabbia",
-   "club": "MIL",
-   "ruolo": "D",
-   "ruoli_mantra": "Dc",
-   "quotazione": 7,
-   "quotazione_mantra": 7
   },
   {
    "nome": "Gila",
@@ -1302,12 +1294,20 @@
    "quotazione_mantra": 17
   },
   {
-   "nome": "Dimarco",
-   "club": "INT",
+   "nome": "Casale",
+   "club": "BOL",
    "ruolo": "D",
-   "ruoli_mantra": "E,W",
-   "quotazione": 31,
-   "quotazione_mantra": 13
+   "ruoli_mantra": "Dc",
+   "quotazione": null,
+   "quotazione_mantra": null
+  },
+  {
+   "nome": "Bernasconi",
+   "club": "ATA",
+   "ruolo": "D",
+   "ruoli_mantra": "Ds,E",
+   "quotazione": 5,
+   "quotazione_mantra": 5
   },
   {
    "nome": "Moreira",
@@ -1316,14 +1316,6 @@
    "ruoli_mantra": "E,W",
    "quotazione": 11,
    "quotazione_mantra": 24
-  },
-  {
-   "nome": "Chukwueze",
-   "club": "MIL",
-   "ruolo": "C",
-   "ruoli_mantra": "E,W",
-   "quotazione": 8,
-   "quotazione_mantra": 8
   },
   {
    "nome": "Romano",
@@ -1374,12 +1366,12 @@
    "quotazione_mantra": 24
   },
   {
-   "nome": "Gonzalez N.",
-   "club": "JUV",
+   "nome": "Hutchinson",
+   "club": "MIL",
    "ruolo": "C",
    "ruoli_mantra": "W,A",
-   "quotazione": 13,
-   "quotazione_mantra": 6
+   "quotazione": null,
+   "quotazione_mantra": null
   },
   {
    "nome": "Bowie",
@@ -1412,6 +1404,14 @@
    "ruoli_mantra": "A",
    "quotazione": 10,
    "quotazione_mantra": 10
+  },
+  {
+   "nome": "Ramos G.",
+   "club": "MIL",
+   "ruolo": "A",
+   "ruoli_mantra": "Pc",
+   "quotazione": 27,
+   "quotazione_mantra": 17
   }
  ],
  "Cri": [
@@ -1496,20 +1496,28 @@
    "quotazione_mantra": 9
   },
   {
-   "nome": "Bernasconi",
-   "club": "ATA",
-   "ruolo": "D",
-   "ruoli_mantra": "Ds,E",
-   "quotazione": 5,
-   "quotazione_mantra": 5
-  },
-  {
    "nome": "Valle",
    "club": "COM",
    "ruolo": "D",
    "ruoli_mantra": "Ds,E",
    "quotazione": 7,
    "quotazione_mantra": 7
+  },
+  {
+   "nome": "Dimarco",
+   "club": "INT",
+   "ruolo": "D",
+   "ruoli_mantra": "E,W",
+   "quotazione": 31,
+   "quotazione_mantra": 13
+  },
+  {
+   "nome": "Kaiki",
+   "club": "COM",
+   "ruolo": "D",
+   "ruoli_mantra": "Ds,E",
+   "quotazione": null,
+   "quotazione_mantra": null
   },
   {
    "nome": "Sow",
@@ -1568,20 +1576,12 @@
    "quotazione_mantra": 16
   },
   {
-   "nome": "Vergara",
-   "club": "NAP",
+   "nome": "Gonzalez N.",
+   "club": "JUV",
    "ruolo": "C",
-   "ruoli_mantra": "W,T",
-   "quotazione": 9,
-   "quotazione_mantra": 9
-  },
-  {
-   "nome": "Ramos G.",
-   "club": "MIL",
-   "ruolo": "A",
-   "ruoli_mantra": "Pc",
-   "quotazione": 27,
-   "quotazione_mantra": 17
+   "ruoli_mantra": "W,A",
+   "quotazione": 13,
+   "quotazione_mantra": 6
   },
   {
    "nome": "Varela G.",
@@ -1608,12 +1608,12 @@
    "quotazione_mantra": 18
   },
   {
-   "nome": "Romero D.",
-   "club": "PAR",
+   "nome": "Adams A.",
+   "club": "VEN",
    "ruolo": "A",
    "ruoli_mantra": "Pc",
-   "quotazione": 10,
-   "quotazione_mantra": 10
+   "quotazione": null,
+   "quotazione_mantra": null
   }
  ],
  "Rota": [
@@ -1626,20 +1626,20 @@
    "quotazione_mantra": 1
   },
   {
-   "nome": "Perri",
-   "club": "TOR",
-   "ruolo": "P",
-   "ruoli_mantra": "Por",
-   "quotazione": 9,
-   "quotazione_mantra": 9
-  },
-  {
    "nome": "Mandas",
    "club": "LAZ",
    "ruolo": "P",
    "ruoli_mantra": "Por",
    "quotazione": 11,
    "quotazione_mantra": 15
+  },
+  {
+   "nome": "Palmisani",
+   "club": "FRO",
+   "ruolo": "P",
+   "ruoli_mantra": "Por",
+   "quotazione": 5,
+   "quotazione_mantra": 5
   },
   {
    "nome": "Ostigard",
@@ -1664,14 +1664,6 @@
    "ruoli_mantra": "Dc",
    "quotazione": 14,
    "quotazione_mantra": 14
-  },
-  {
-   "nome": "Zè Pedro",
-   "club": "CAG",
-   "ruolo": "D",
-   "ruoli_mantra": "Dc,Dd",
-   "quotazione": 6,
-   "quotazione_mantra": 7
   },
   {
    "nome": "Valeri",
@@ -1706,28 +1698,20 @@
    "quotazione_mantra": 8
   },
   {
+   "nome": "Provstgaard",
+   "club": "LAZ",
+   "ruolo": "D",
+   "ruoli_mantra": "Dc",
+   "quotazione": 4,
+   "quotazione_mantra": 4
+  },
+  {
    "nome": "Calhanoglu",
    "club": "INT",
    "ruolo": "C",
    "ruoli_mantra": "M,C",
    "quotazione": 28,
    "quotazione_mantra": 29
-  },
-  {
-   "nome": "Matic",
-   "club": "SAS",
-   "ruolo": "C",
-   "ruoli_mantra": "M,C",
-   "quotazione": 6,
-   "quotazione_mantra": 7
-  },
-  {
-   "nome": "Lobotka",
-   "club": "NAP",
-   "ruolo": "C",
-   "ruoli_mantra": "M,C",
-   "quotazione": 8,
-   "quotazione_mantra": 9
   },
   {
    "nome": "Piotrowski",
@@ -1776,6 +1760,22 @@
    "ruoli_mantra": "T",
    "quotazione": 13,
    "quotazione_mantra": 16
+  },
+  {
+   "nome": "Masini",
+   "club": "FRO",
+   "ruolo": "C",
+   "ruoli_mantra": "M,C",
+   "quotazione": null,
+   "quotazione_mantra": null
+  },
+  {
+   "nome": "Bernabè",
+   "club": "PAR",
+   "ruolo": "C",
+   "ruoli_mantra": "C",
+   "quotazione": 7,
+   "quotazione_mantra": 7
   },
   {
    "nome": "Douvikas",
@@ -1836,12 +1836,12 @@
    "quotazione_mantra": 8
   },
   {
-   "nome": "Palmisani",
-   "club": "FRO",
+   "nome": "Perri",
+   "club": "TOR",
    "ruolo": "P",
    "ruoli_mantra": "Por",
-   "quotazione": 5,
-   "quotazione_mantra": 5
+   "quotazione": 9,
+   "quotazione_mantra": 9
   },
   {
    "nome": "Bastoni",
@@ -1858,14 +1858,6 @@
    "ruoli_mantra": "Dc",
    "quotazione": 7,
    "quotazione_mantra": 7
-  },
-  {
-   "nome": "Provstgaard",
-   "club": "LAZ",
-   "ruolo": "D",
-   "ruoli_mantra": "Dc",
-   "quotazione": 4,
-   "quotazione_mantra": 4
   },
   {
    "nome": "Bremer",
@@ -1932,6 +1924,14 @@
    "quotazione_mantra": 10
   },
   {
+   "nome": "Zè Pedro",
+   "club": "CAG",
+   "ruolo": "D",
+   "ruoli_mantra": "Dc,Dd",
+   "quotazione": 6,
+   "quotazione_mantra": 7
+  },
+  {
    "nome": "Calò",
    "club": "FRO",
    "ruolo": "C",
@@ -1956,14 +1956,6 @@
    "quotazione_mantra": 17
   },
   {
-   "nome": "Diao",
-   "club": "COM",
-   "ruolo": "A",
-   "ruoli_mantra": "W,A",
-   "quotazione": 14,
-   "quotazione_mantra": 15
-  },
-  {
    "nome": "Rodriguez Je.",
    "club": "COM",
    "ruolo": "C",
@@ -1986,6 +1978,14 @@
    "ruoli_mantra": "T,A",
    "quotazione": 30,
    "quotazione_mantra": 28
+  },
+  {
+   "nome": "Diao",
+   "club": "COM",
+   "ruolo": "A",
+   "ruoli_mantra": "W,A",
+   "quotazione": 14,
+   "quotazione_mantra": 15
   },
   {
    "nome": "Dovbyk",

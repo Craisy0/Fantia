@@ -72,10 +72,12 @@ una cartella nuova e vuota fuori dal repository (scratchpad), perché è dato es
 0. **Backup** dello stato live: `GET /api/export?admin_password=...`. Su Render gratuito ogni
    deploy azzera `data/state.json`.
 1. **Rose**. Se ci sono stati scambi, aggiornare `rose_gotta.json` dagli screenshot
-   dell'utente. Per ogni giocatore servono il nome scritto come su fantacalcio.it, la sigla
-   del club a 3 lettere, il ruolo classic e i `ruoli_mantra`; questi ultimi si prendono dalla
-   colonna `ruolo_mantra` della tabella del punto 2. Mostrare il diff e aspettare la conferma.
-   I giocatori nuovi si controllano come gli altri (punti 2-4).
+   dell'utente (undici più panchina = 25 giocatori per squadra). Si trascrivono i nomi in un
+   JSON `{"Squadra": [25 nomi]}` e si lancia `strumenti/aggiorna_rose.py . <nomi.json>
+   data/rose_gotta.json`: chi era già in una rosa GOTTA tiene la sua voce, i nuovi prendono
+   club, ruolo classic e `ruoli_mantra` dalla tabella del punto 2. Lo script si ferma se un
+   nome non si trova, e segnala club o ruoli diversi dalla tabella. Mostrare il diff
+   all'utente. I giocatori nuovi si controllano come gli altri (punti 2-4).
 2. **Rendimento**. Riscaricare la tabella completa
    <https://www.fantacalcio.it/statistiche-serie-a/2026-27/italia/medie> e rigenerare la cache
    con `strumenti/estrai_fantamedia.py <pagina.html> data/fantamedia_reale_cache.json <data>
@@ -91,11 +93,17 @@ una cartella nuova e vuota fuori dal repository (scratchpad), perché è dato es
    perso il posto.
 4. **Indisponibili**. Scaricare <https://www.fantacalcio.it/indisponibili-serie-a> ed estrarla
    con `strumenti/estrai_indisponibili.py` (infortunati con tempi di rientro, squalificati,
-   diffidati). Incrociarla con il punto 3 e con le probabili formazioni della prossima
-   giornata (chi è dato "in dubbio"). Poi aggiornare `indisponibili.json` a mano: togliere chi
-   è rientrato (Titolare o Entrato nell'ultima giornata, o non più in lista) e mettere a ogni
+   diffidati). Poi scaricare <https://www.fantacalcio.it/probabili-formazioni-serie-a> e
+   lanciare `strumenti/incrocio_probabili.py`, che incrocia **tutti** i giocatori delle rose
+   con le sezioni squalificati, infortunati e in dubbio della prossima giornata, con
+   `indisponibili.json` e con gli stati del punto 3. Chi è "in dubbio" conta come fuori per
+   quella giornata. Chi era infortunato nell'ultima giornata ma non compare in nessuna
+   sezione va cercato nelle formazioni probabili: se è dato titolare è disponibile. Poi
+   aggiornare `indisponibili.json` a mano: togliere chi è rientrato e mettere a ogni
    indisponibile la prima giornata in cui torna utilizzabile. Per gli squalificati è la
-   giornata dopo l'ultima di squalifica.
+   giornata dopo l'ultima di squalifica. Se l'utente ha mandato gli screenshot FantaLab,
+   confrontare anche con i giocatori in grigio (indisponibili per FantaLab): ogni differenza
+   va spiegata.
 5. **Riepilogo all'utente**: chi esce e fino a quando, chi rientra, i giocatori nuovi, i cambi
    di rendimento. Dopo la conferma, commit e push dei file dati.
 6. **Deploy** (lo fa l'utente). Poi si verifica che lo stato si sia azzerato (con il risveglio
@@ -138,6 +146,10 @@ La tabella va riallineata al calendario quando le giornate avanzano.
   rumore: la coppia migliore sulle prime 40 partite (0.26/3.0) peggiorava su tutte e 50. Si
   tengono parametri stabili su entrambe le metà dei dati (0.22/1.0) e si ricalibra solo con
   più partite.
+- **Incrocio a campione con le probabili formazioni.** Il 1° dicembre ne avevo controllati
+  solo alcuni: Modric, De Bruyne, Pavlovic, Piotrowski, Mina e Loftus-Cheek erano "in dubbio"
+  per la 14a ma erano rimasti disponibili. Li ha fatti emergere il confronto con i giocatori in
+  grigio negli screenshot FantaLab. Da allora l'incrocio si fa con lo script su tutte le rose.
 - **Penalizzazioni.** La classifica del sito si ricava dai risultati importati: eventuali
   penalizzazioni decise su FantaLab (per esempio il -1 a Cucca) non sono incluse.
 

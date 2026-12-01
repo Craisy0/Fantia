@@ -304,6 +304,54 @@
    "rientro_giornata_serie_a": 15,
    "rientro_nota": "in dubbio nella 14a (contusione alla coscia)",
    "aggiornato": "2026-12-01"
+  },
+  {
+   "nome": "Pavlovic",
+   "club": "MIL",
+   "motivo": "noie fisiche, in dubbio contro il Parma (14a). Infortunato nella 13a.",
+   "rientro_giornata_serie_a": 15,
+   "rientro_nota": "in dubbio nelle probabili formazioni della 14a (incrocio su tutte le rose del 2026-12-01 pomeriggio)",
+   "aggiornato": "2026-12-01"
+  },
+  {
+   "nome": "Modric",
+   "club": "MIL",
+   "motivo": "risentimento al retto femorale destro, in dubbio impiego contro il Parma (14a). Infortunato nella 13a.",
+   "rientro_giornata_serie_a": 15,
+   "rientro_nota": "in dubbio nelle probabili formazioni della 14a (incrocio su tutte le rose del 2026-12-01 pomeriggio)",
+   "aggiornato": "2026-12-01"
+  },
+  {
+   "nome": "De Bruyne",
+   "club": "NAP",
+   "motivo": "lieve affaticamento muscolare, in dubbio dal 1' contro il Lecce (14a). Infortunato nella 13a.",
+   "rientro_giornata_serie_a": 15,
+   "rientro_nota": "in dubbio nelle probabili formazioni della 14a (incrocio su tutte le rose del 2026-12-01 pomeriggio)",
+   "aggiornato": "2026-12-01"
+  },
+  {
+   "nome": "Mina",
+   "club": "CAG",
+   "motivo": "noie muscolari al quadricipite, in forte dubbio per Firenze (14a).",
+   "rientro_giornata_serie_a": 15,
+   "rientro_nota": "in dubbio nelle probabili formazioni della 14a (incrocio su tutte le rose del 2026-12-01 pomeriggio)",
+   "aggiornato": "2026-12-01"
+  },
+  {
+   "nome": "Loftus-Cheek",
+   "club": "MIL",
+   "motivo": "lesione muscolare al flessore, da valutare la convocazione contro il Parma (14a).",
+   "rientro_giornata_serie_a": 15,
+   "rientro_nota": "in dubbio nelle probabili formazioni della 14a (incrocio su tutte le rose del 2026-12-01 pomeriggio)",
+   "aggiornato": "2026-12-01"
+  },
+  {
+   "nome": "Piotrowski",
+   "club": "UDI",
+   "motivo": "lieve affaticamento muscolare, in dubbio contro la Juventus (14a).",
+   "rientro_giornata_serie_a": 15,
+   "rientro_nota": "in dubbio nelle probabili formazioni della 14a (incrocio su tutte le rose del 2026-12-01 pomeriggio)",
+   "aggiornato": "2026-12-01"
   }
  ]
 }
