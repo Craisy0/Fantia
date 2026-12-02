@@ -36,9 +36,12 @@ Regole di calcolo:
   (mostrando quanti sono e il guadagno prima e dopo), o applicarla solo ai turni nuovi, o annullare.
 - Domeniche e festività nazionali italiane sono solo segnate in rosso nel calendario.
 - Saldo ore = ore lavorate − obiettivo mensile. Saldo paga = maturato − pagamenti ricevuti.
-- **Data di inizio del conteggio** (Impostazioni): obiettivo ore e saldo paga contano solo da quel giorno. Turni e
-  pagamenti precedenti restano nell'app (calendario, elenchi, ore e guadagno del mese) ma non entrano nei saldi. Nel
-  mese della data le ore si contano da quel giorno e l'obiettivo resta intero; i mesi precedenti non hanno saldo.
+- **Mese di conteggio** (Impostazioni → "Primo giorno"): il giorno della data scelta è il primo giorno di ogni mese
+  di conteggio, che va da quel giorno al giorno prima del mese dopo (es. dal 12 all'11; nei mesi più corti il
+  periodo inizia l'ultimo giorno). Riepilogo (ore, guadagno, grafico, pagamenti), obiettivo ore e saldo ore
+  seguono questo periodo e Oggi mostra il periodo in corso; il saldo paga conta dalla data in poi. I periodi che
+  finiscono prima della data non hanno obiettivo né saldo; i loro turni restano visibili nelle ore. Senza data i
+  mesi sono quelli di calendario. Il calendario resta a mesi di calendario.
 
 ## 3. Architettura
 

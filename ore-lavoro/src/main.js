@@ -2,8 +2,8 @@
 import { Capacitor } from '@capacitor/core';
 import { App } from '@capacitor/app';
 import * as store from './core/store.js';
-import { rateImpact, firstShiftDay } from './core/calc.js';
-import { dateKey, dayOf, timeOf, addDays, addMonths, monthKey, fmtMoney, fmtDate } from './core/time.js';
+import { rateImpact, periodKeyOf } from './core/calc.js';
+import { dateKey, dayOf, timeOf, addDays, addMonths, monthKey, fmtMoney } from './core/time.js';
 import { todayView, calendarView, summaryView, settingsView, readoutHtml, chartText, esc, count } from './ui/views.js';
 import { syncReminders, askPermission } from './platform/notifications.js';
 import { exportFile } from './platform/files.js';
@@ -18,7 +18,13 @@ const box = $('#confirm');
 
 let state = store.load(localStorage);
 const today = dateKey(new Date());
-const ui = { tab: 'oggi', month: monthKey(today), day: today, chartDay: null };
+const ui = { tab: 'oggi', month: monthKey(today), day: today, chartDay: null, period: periodKeyOf(state, today) };
+
+/** Torna al mese di conteggio in corso (dopo aver cambiato la data di inizio o i dati). */
+function resetPeriod() {
+  ui.period = periodKeyOf(state, dateKey(new Date()));
+  ui.chartDay = null;
+}
 
 const TABS = [
   ['oggi', 'Oggi', 'clock'],
@@ -119,6 +125,7 @@ async function restore(text) {
     const msg = `Sostituire i dati attuali?\n\nIl backup contiene ${count(next.shifts.length, 'turno', 'turni')} e ${count(next.payments.length, 'pagamento', 'pagamenti')}.`;
     if (!(await ask(msg, 'Sostituisci'))) return;
     state = next;
+    resetPeriod();
     commit();
     toast('Backup ripristinato.');
   } catch (err) { toast(err.message); }
@@ -237,6 +244,7 @@ const actions = {
     render();
   },
   'pick-day': (el) => { ui.day = el.dataset.day; render(); },
+  period: (el) => { ui.period = addMonths(ui.period, Number(el.dataset.step)); ui.chartDay = null; render(); },
   'add-shift': (el) => shiftSheet(null, el.dataset.day),
   'edit-shift': (el) => shiftSheet(state.shifts.find((x) => x.id === el.dataset.id)),
   'add-payment': () => paymentSheet(null),
@@ -250,17 +258,11 @@ const actions = {
     commit();
     toast('Eliminato');
   },
-  'start-first': () => {
-    const day = firstShiftDay(state);
-    if (!day) return;
-    state.settings.startDate = day;
-    commit();
-    toast(`Il conteggio parte dal ${fmtDate(day)}`);
-  },
   'start-clear': () => {
     state.settings.startDate = '';
+    resetPeriod();
     commit();
-    toast('Il conteggio parte dall\'inizio');
+    toast('Il conteggio usa i mesi di calendario');
   },
   'reminder-day': (el) => {
     const day = Number(el.dataset.day);
@@ -279,6 +281,7 @@ const actions = {
     const msg = 'Cancellare TUTTI i dati dell\'app?\n\nTurni, pagamenti e impostazioni verranno eliminati. L\'operazione non si può annullare.';
     if (!(await ask(msg, 'Cancella tutto'))) return;
     state = store.emptyState();
+    resetPeriod();
     commit();
     toast('Dati cancellati.');
   },
@@ -326,6 +329,7 @@ view.addEventListener('change', async (e) => {
   }
   if (key.startsWith('reminder.')) state.settings.reminder[key.slice(9)] = value;
   else state.settings[key] = value;
+  if (key === 'startDate') resetPeriod();
   commit({ redraw: el.type === 'checkbox' || key === 'startDate' });
 });
 

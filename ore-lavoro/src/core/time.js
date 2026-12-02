@@ -90,6 +90,16 @@ export function fmtDate(key) {
   return `${d.getDate()} ${MESI[d.getMonth()].slice(0, 3)} ${d.getFullYear()}`;
 }
 
+/** "12 nov – 11 dic 2026" (con l'anno su entrambi se i due estremi sono in anni diversi). */
+export function fmtRange(from, to) {
+  const a = parseDay(from);
+  const b = parseDay(to);
+  const short = (d) => `${d.getDate()} ${MESI[d.getMonth()].slice(0, 3)}`;
+  return a.getFullYear() === b.getFullYear()
+    ? `${short(a)} – ${short(b)} ${b.getFullYear()}`
+    : `${short(a)} ${a.getFullYear()} – ${short(b)} ${b.getFullYear()}`;
+}
+
 export function fmtMonth(ym) {
   const [y, m] = ym.split('-').map(Number);
   return `${MESI[m - 1]} ${y}`;

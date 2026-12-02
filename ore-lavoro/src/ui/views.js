@@ -1,11 +1,11 @@
 // Le quattro schermate. Ogni funzione restituisce HTML a partire dallo stato.
 import {
   dateKey, dayOf, timeOf, addDays, weekStart, monthKey, monthRange, parseDay,
-  fmtDuration, fmtMoney, fmtDay, fmtMonth, fmtDate,
+  fmtDuration, fmtMoney, fmtDay, fmtMonth, fmtDate, fmtRange,
 } from '../core/time.js';
 import { holidayName } from '../core/holidays.js';
 import {
-  daySummary, weekSummary, monthSummary, rangeSummary, payBalance, weekdayIndex,
+  daySummary, weekSummary, periodSummary, periodKeyOf, periodRange, anchorDay, rangeSummary, payBalance, weekdayIndex,
 } from '../core/calc.js';
 import { icon } from './icons.js';
 
@@ -61,6 +61,21 @@ const ic = (name, tone) => `<span class="ic ${tone}">${icon(name, 22)}</span>`;
 const stat = (label, value, cls = '', glyph = '') => `<div class="stat ${cls}">${glyph}<div><small>${label}</small><b>${value}</b></div></div>`;
 const pair = (label, value, cls = '', glyph = '') => `<div class="pair ${cls}">${glyph}<div><small>${label}</small><b>${value}</b></div></div>`;
 
+/** Etichetta del mese di conteggio: "Novembre 2026" se è di calendario, altrimenti "12 nov – 11 dic 2026". */
+function periodLabel(state, key) {
+  if (anchorDay(state) === 1) return cap(fmtMonth(key));
+  const { from, to } = periodRange(state, key);
+  return fmtRange(from, to);
+}
+
+function periodNav(state, key) {
+  return `<header class="month-nav">
+    <button class="icon" data-action="period" data-step="-1" aria-label="Periodo precedente">${CHEVRON_L}</button>
+    <h1 class="${anchorDay(state) === 1 ? '' : 'range'}">${periodLabel(state, key)}</h1>
+    <button class="icon" data-action="period" data-step="1" aria-label="Periodo successivo">${CHEVRON_R}</button>
+  </header>`;
+}
+
 function monthNav(ym) {
   return `<header class="month-nav">
     <button class="icon" data-action="month" data-step="-1" aria-label="Mese precedente">${CHEVRON_L}</button>
@@ -94,7 +109,8 @@ export function todayView(state, now) {
   const d = daySummary(state, today);
   const monday = weekStart(today);
   const week = weekSummary(state, monday);
-  const month = monthSummary(state, monthKey(today));
+  const pKey = periodKeyOf(state, today);
+  const month = periodSummary(state, pKey);
   const festa = holidayName(today);
 
   const punch = `<section class="hero">
@@ -128,7 +144,7 @@ export function todayView(state, now) {
       <div class="bars" role="img" aria-label="Ore lavorate in ogni giorno della settimana">${bars}</div>
     </section>
     <section class="card">
-      <h2>${cap(fmtMonth(monthKey(today)))}</h2>
+      <h2>${periodLabel(state, pKey)}</h2>
       <div class="stats">
         ${stat('Ore', fmtDuration(month.netMin), '', ic('clock', 'hours'))}
         ${stat('Guadagno', fmtMoney(month.pay, cur), '', ic('euro', 'money'))}
@@ -188,17 +204,16 @@ export function readoutHtml(state, day) {
   return `<span>${cap(fmtDay(day, { short: true }))}</span> ${sum(d.netMin, fmtMoney(d.pay, state.settings.currency))}`;
 }
 
-function monthChart(state, ym, sel) {
-  const { from, to } = monthRange(ym);
+function monthChart(state, from, to, sel) {
   const days = [];
   for (let day = from; day <= to; day = addDays(day, 1)) days.push(daySummary(state, day));
   const maxMin = Math.max(480, ...days.map((x) => x.netMin));
   const cols = days.map((x) => `<div class="mcol ${x.day === sel ? 'sel' : ''}" data-day="${x.day}">
     <i class="${x.netMin >= 1 ? '' : 'none'}" style="height:${x.netMin >= 1 ? Math.max(3, Math.round((x.netMin / maxMin) * 100)) : 0}%"></i></div>`).join('');
   const ticks = [1, 8, 15, 22, 29].filter((n) => n <= days.length)
-    .map((n) => `<span style="grid-column:${n}">${n}</span>`).join('');
+    .map((n) => `<span style="grid-column:${n}">${parseDay(days[n - 1].day).getDate()}</span>`).join('');
   return `<div class="mchart-wrap">
-      <div class="mchart" style="--n:${days.length}" role="slider" tabindex="0" aria-label="Ore di ogni giorno del mese"
+      <div class="mchart" style="--n:${days.length}" role="slider" tabindex="0" aria-label="Ore di ogni giorno del periodo"
         aria-valuemin="1" aria-valuemax="${days.length}" aria-valuenow="${days.findIndex((x) => x.day === sel) + 1}" aria-valuetext="${chartText(state, sel)}">
         <span class="mgrid" style="bottom:${(480 / maxMin) * 100}%"><em>8 h</em></span>${cols}
       </div>
@@ -219,40 +234,41 @@ function ring(pct) {
 export function summaryView(state, ui, now) {
   const s = state.settings;
   const cur = s.currency;
-  const ym = ui.month;
-  const year = ym.slice(0, 4);
-  const m = monthSummary(state, ym);
+  const today = dateKey(now);
+  const key = ui.period ?? periodKeyOf(state, today);
+  const m = periodSummary(state, key);
+  const { from, to } = m;
+  const year = from.slice(0, 4);
   const y = rangeSummary(state, `${year}-01-01`, `${year}-12-31`);
   const bal = payBalance(state);
-  const { from, to } = monthRange(ym);
-  const today = dateKey(now);
+  const unit = anchorDay(state) === 1 ? 'mese' : 'periodo';
   const payments = state.payments.filter((p) => p.date >= from && p.date <= to)
     .sort((a, b) => b.date.localeCompare(a.date));
   const best = m.days.reduce((a, b) => (b.netMin > (a?.netMin ?? 0) ? b : a), null);
-  const sel = ui.chartDay && ui.chartDay.startsWith(ym) ? ui.chartDay
-    : (today.startsWith(ym) ? today : (best ? best.day : `${ym}-01`));
+  const inRange = (d) => d >= from && d <= to;
+  const sel = ui.chartDay && inRange(ui.chartDay) ? ui.chartDay : (inRange(today) ? today : (best ? best.day : from));
 
   const start = s.startDate;
   const startNote = start ? `<span class="note">dal ${fmtDate(start)}</span>` : '';
   const hoursBalance = m.beforeStart
-    ? empty('Prima dell\'inizio del conteggio', `Obiettivo e saldo contano dal ${fmtDate(start)}.`)
+    ? empty('Prima dell\'inizio del conteggio', `Obiettivo e saldo ore contano dal ${fmtDate(start)}.`)
     : m.hoursBalanceMin === null
       ? empty('Nessun obiettivo impostato', 'Inserisci le ore mensili in Impostazioni per vedere il saldo.')
       : `<div class="ring-row">
-          ${ring(Math.round((m.countedMin / m.targetMin) * 100))}
+          ${ring(Math.round((m.netMin / m.targetMin) * 100))}
           <div class="pairs">
             ${pair('Obiettivo', fmtDuration(m.targetMin))}
             ${pair('Saldo ore', `${m.hoursBalanceMin > 0 ? '+' : ''}${fmtDuration(m.hoursBalanceMin)}`, m.hoursBalanceMin < 0 ? 'neg' : 'pos')}
           </div>
         </div>
-        ${m.countedFrom ? `<p class="hint">Ore contate dal ${fmtDate(m.countedFrom)}. L'obiettivo di questo mese è quello intero.</p>` : ''}`;
+        `;
 
   const paymentRows = payments.length ? payments.map((p) => `<button class="row" data-action="edit-payment" data-id="${p.id}">
       <span class="row-main"><b>${cap(fmtDay(p.date, { short: true }))}</b>${p.note ? `<small>${esc(p.note)}</small>` : ''}${start && p.date < start ? '<small>Prima dell\'inizio del conteggio</small>' : ''}</span>
       <span class="row-side"><b>${fmtMoney(p.amount, cur)}</b></span>
-    </button>`).join('') : empty('Nessun pagamento questo mese', 'Registra quanto hai ricevuto per calcolare il saldo.');
+    </button>`).join('') : empty(`Nessun pagamento in questo ${unit}`, 'Registra quanto hai ricevuto per calcolare il saldo.');
 
-  return `${monthNav(ym)}
+  return `${periodNav(state, key)}
     <section class="hero compact">
       <svg class="hero-ring" viewBox="0 0 240 240" aria-hidden="true" fill="none">
         <g transform="rotate(-90 120 120)">
@@ -260,20 +276,20 @@ export function summaryView(state, ui, now) {
           <circle class="tick-h" cx="120" cy="120" r="105.5" stroke-width="12" pathLength="12" stroke-dasharray="0.06 0.94" stroke-dashoffset="0.03"/>
         </g>
       </svg>
-      <p class="status">Guadagno del mese</p>
+      <p class="status">Guadagno del ${unit}</p>
       <p class="clock">${fmtMoney(m.pay, cur)}</p>
       <p class="earning">${fmtDuration(m.netMin)} lavorate</p>
     </section>
     <section class="card">
       <h2>Ore al giorno</h2>
-      ${monthChart(state, ym, sel)}
+      ${monthChart(state, from, to, sel)}
       <div class="pairs row-2">
         ${pair('Giorni lavorati', m.daysWorked, '', ic('calendar-check', 'hours'))}
         ${pair('Media al giorno', m.daysWorked ? fmtDuration(m.netMin / m.daysWorked) : '–', '', ic('gauge', 'hours'))}
       </div>
     </section>
     <section class="card">
-      <h2>Saldo ore ${startNote}</h2>
+      <h2>Saldo ore</h2>
       ${hoursBalance}
     </section>
     <section class="card">
@@ -283,7 +299,7 @@ export function summaryView(state, ui, now) {
         ${pair(start ? 'Maturato' : 'Maturato in totale', fmtMoney(bal.earned, cur), '', ic('trending-up', 'money'))}
         ${pair(start ? 'Ricevuto' : 'Ricevuto in totale', fmtMoney(bal.paid, cur), '', ic('banknote', 'money'))}
       </div>
-      <h3>Pagamenti del mese <span>${fmtMoney(m.payments, cur)}</span></h3>
+      <h3>Pagamenti del ${unit} <span>${fmtMoney(m.payments, cur)}</span></h3>
       ${paymentRows}
       <div class="btn-row"><button class="btn ghost" data-action="add-payment">+ Pagamento ricevuto</button></div>
     </section>
@@ -296,6 +312,7 @@ export function summaryView(state, ui, now) {
 
 export function settingsView(state, native) {
   const s = state.settings;
+  const current = periodRange(state, periodKeyOf(state, dateKey(new Date())));
   const numField = (key, label, unit, step = '1') => `<label class="field">
     <span>${label}</span>
     <span class="input-unit"><input type="number" inputmode="decimal" min="0" step="${step}" data-setting="${key}" value="${s[key]}"><em>${unit}</em></span>
@@ -315,14 +332,14 @@ export function settingsView(state, native) {
       ${numField('monthlyTargetHours', 'Obiettivo ore mensili', 'h')}
     </section>
     <section class="card">
-      <h2>Inizio del conteggio</h2>
-      <label class="field"><span>Conta da</span>
+      <h2>Mese di conteggio</h2>
+      <label class="field"><span>Primo giorno</span>
         <input type="date" data-setting="startDate" value="${s.startDate}"></label>
+      ${s.startDate ? `<p class="hint"><b>Periodo attuale:</b> ${fmtRange(current.from, current.to)}</p>` : ''}
       <div class="btn-row">
-        <button class="btn ghost" data-action="start-first" ${state.shifts.length ? '' : 'disabled'}>Primo turno</button>
-        <button class="btn ghost" data-action="start-clear" ${s.startDate ? '' : 'disabled'}>Dall'inizio</button>
+        <button class="btn ghost" data-action="start-clear" ${s.startDate ? '' : 'disabled'}>Mese di calendario</button>
       </div>
-      <p class="hint">Obiettivo ore e saldo paga (maturato, ricevuto, da incassare) contano solo da questo giorno. Turni e pagamenti precedenti restano nell'app ma non entrano in questi conteggi. Nel mese della data l'obiettivo resta intero.</p>
+      <p class="hint">Scegli il giorno da cui inizia il tuo primo mese di conteggio. Ogni mese va da quel giorno al giorno prima del mese dopo (per esempio dal 12 all'11). Riepilogo, obiettivo ore e saldo ore seguono questo periodo; il saldo paga conta da questa data. Turni e pagamenti precedenti restano nell'app ma non contano. Il calendario resta a mesi di calendario.</p>
     </section>
     <section class="card">
       <h2>Promemoria</h2>

@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { fmtDuration, weekStart, monthRange, addMonths, parseStamp, addDays } from '../src/core/time.js';
 import { easter, holidayName, isFestive } from '../src/core/holidays.js';
-import { daySummary, monthSummary, weekSummary, payBalance, rateImpact, firstShiftDay } from '../src/core/calc.js';
+import { daySummary, periodSummary, weekSummary, payBalance, rateImpact, periodRange, periodKeyOf } from '../src/core/calc.js';
 import * as store from '../src/core/store.js';
 import { dateKey } from '../src/core/time.js';
 
@@ -77,11 +77,11 @@ test('cambio di tariffa: effetto sui turni già registrati e applicazione a tutt
   st.settings.rate = 15;                                    // i turni nuovi prendono 15, i vecchi restano a 10
   store.saveShift(st, { start: '2026-11-19T08:00', end: '2026-11-19T09:00' });
   assert.deepEqual(rateImpact(st, 15), { changed: 2, before: 75, after: 105 });   // tutti e 3 i turni (7 h) a 15 €
-  assert.equal(monthSummary(st, '2026-11').pay, 75);
+  assert.equal(periodSummary(st, '2026-11').pay, 75);
 
   assert.equal(store.applyRateToShifts(st, 15), 2);
   assert.deepEqual(st.shifts.map((s) => s.rate), [15, 15, 15]);
-  assert.equal(monthSummary(st, '2026-11').pay, 105);      // 7 h x 15
+  assert.equal(periodSummary(st, '2026-11').pay, 105);      // 7 h x 15
   assert.equal(store.applyRateToShifts(st, 15), 0);        // già tutti a 15
   assert.throws(() => store.applyRateToShifts(st, -1), /non valida/);
   assert.throws(() => store.applyRateToShifts(st, NaN), /non valida/);
@@ -117,7 +117,7 @@ test('riepiloghi e saldi', () => {
   ], { monthlyTargetHours: 20 });
   store.savePayment(st, { date: '2026-11-30', amount: 50 });
 
-  const m = monthSummary(st, '2026-11');
+  const m = periodSummary(st, '2026-11');
   assert.equal(m.netMin, 720);
   assert.equal(m.daysWorked, 2);
   assert.equal(m.pay, 120);
@@ -125,59 +125,80 @@ test('riepiloghi e saldi', () => {
   assert.equal(m.payments, 50);
   assert.equal(weekSummary(st, '2026-11-16').netMin, 720);
   assert.deepEqual(payBalance(st), { earned: 160, paid: 50, due: 110 });
-  assert.equal(monthSummary(stateWith(), '2026-11').hoursBalanceMin, null);
+  assert.equal(periodSummary(stateWith(), '2026-11').hoursBalanceMin, null);
 });
 
-test('data di inizio del conteggio: obiettivo ore e saldo paga', () => {
+test('mese di conteggio: estremi dal giorno scelto al giorno prima del mese dopo', () => {
+  const st = stateWith();
+  // senza data: mese di calendario
+  assert.deepEqual(periodRange(st, '2026-11'), { from: '2026-11-01', to: '2026-11-30' });
+  assert.equal(periodKeyOf(st, '2026-12-02'), '2026-12');
+
+  st.settings.startDate = '2026-11-12';
+  assert.deepEqual(periodRange(st, '2026-11'), { from: '2026-11-12', to: '2026-12-11' });
+  assert.deepEqual(periodRange(st, '2026-12'), { from: '2026-12-12', to: '2027-01-11' });   // a cavallo d'anno
+  assert.deepEqual(periodRange(st, '2026-10'), { from: '2026-10-12', to: '2026-11-11' });
+  assert.equal(periodKeyOf(st, '2026-12-02'), '2026-11');     // il 2 dicembre è ancora nel periodo dal 12 novembre
+  assert.equal(periodKeyOf(st, '2026-12-11'), '2026-11');     // ultimo giorno del periodo
+  assert.equal(periodKeyOf(st, '2026-12-12'), '2026-12');     // primo giorno del periodo dopo
+  assert.equal(periodKeyOf(st, '2026-11-12'), '2026-11');
+
+  // giorno 31: nei mesi più corti il periodo inizia l'ultimo giorno, senza buchi né sovrapposizioni
+  st.settings.startDate = '2027-01-31';
+  assert.deepEqual(periodRange(st, '2027-01'), { from: '2027-01-31', to: '2027-02-27' });
+  assert.deepEqual(periodRange(st, '2027-02'), { from: '2027-02-28', to: '2027-03-30' });
+  assert.deepEqual(periodRange(st, '2027-03'), { from: '2027-03-31', to: '2027-04-29' });
+  assert.equal(periodKeyOf(st, '2027-02-27'), '2027-01');
+  assert.equal(periodKeyOf(st, '2027-02-28'), '2027-02');
+});
+
+test('mese di conteggio: ore, guadagno, obiettivo e saldo ore del periodo', () => {
   const st = stateWith([
-    { start: '2026-10-28T08:00', end: '2026-10-28T12:00' },   // ottobre: 4 h
-    { start: '2026-11-02T08:00', end: '2026-11-02T16:00' },   // 8 h
-    { start: '2026-11-16T08:00', end: '2026-11-16T14:00' },   // 6 h
-    { start: '2026-11-20T08:00', end: '2026-11-20T12:00' },   // 4 h
+    { start: '2026-11-05T08:00', end: '2026-11-05T12:00' },   // 4 h, prima del 12 novembre
+    { start: '2026-11-13T08:00', end: '2026-11-13T16:00' },   // 8 h
+    { start: '2026-12-05T08:00', end: '2026-12-05T14:00' },   // 6 h
+    { start: '2026-12-12T08:00', end: '2026-12-12T12:00' },   // 4 h, periodo dopo
   ], { monthlyTargetHours: 20 });
-  store.savePayment(st, { date: '2026-10-30', amount: 30 });
-  store.savePayment(st, { date: '2026-11-18', amount: 50 });
+  store.savePayment(st, { date: '2026-11-08', amount: 30 });
+  store.savePayment(st, { date: '2026-12-14', amount: 50 });
 
-  // senza data tutto conta
-  let m = monthSummary(st, '2026-11');
-  assert.equal(m.countedMin, 18 * 60);
-  assert.equal(m.hoursBalanceMin, -2 * 60);
+  // mesi di calendario: novembre = 5 e 13 nov
+  let m = periodSummary(st, '2026-11');
+  assert.equal(m.netMin, 12 * 60);
+  assert.equal(m.hoursBalanceMin, -8 * 60);
+
+  // mese di conteggio dal 12 novembre: 13 nov + 5 dic = 14 h, guadagno 140, obiettivo intero
+  st.settings.startDate = '2026-11-12';
+  m = periodSummary(st, '2026-11');
+  assert.equal(m.from, '2026-11-12'); assert.equal(m.to, '2026-12-11');
+  assert.equal(m.netMin, 14 * 60);
+  assert.equal(m.pay, 140);
+  assert.equal(m.daysWorked, 2);
+  assert.equal(m.targetMin, 20 * 60);
+  assert.equal(m.hoursBalanceMin, -6 * 60);
   assert.equal(m.beforeStart, false);
-  assert.deepEqual(payBalance(st), { earned: 220, paid: 80, due: 140 });
+  assert.equal(m.payments, 0);                                 // il 30 € dell'8 nov e il 50 € del 14 dic sono fuori
 
-  // data a metà mese: si contano le ore e i soldi dal 16, l'obiettivo del mese resta intero
-  st.settings.startDate = '2026-11-16';
-  m = monthSummary(st, '2026-11');
-  assert.equal(m.netMin, 18 * 60);                       // il riepilogo del mese resta completo
-  assert.equal(m.pay, 180);
-  assert.equal(m.countedMin, 10 * 60);
-  assert.equal(m.countedFrom, '2026-11-16');
-  assert.equal(m.hoursBalanceMin, -10 * 60);
-  assert.deepEqual(payBalance(st), { earned: 100, paid: 50, due: 50 });   // il pagamento di ottobre non conta
-  const oct = monthSummary(st, '2026-10');
-  assert.equal(oct.beforeStart, true);
-  assert.equal(oct.hoursBalanceMin, null);
-  assert.equal(monthSummary(st, '2026-12').beforeStart, false);
-  assert.equal(monthSummary(st, '2026-12').countedFrom, null);
+  m = periodSummary(st, '2026-12');                            // dal 12 dicembre al 11 gennaio
+  assert.equal(m.netMin, 4 * 60);
+  assert.equal(m.payments, 50);
+  assert.equal(m.hoursBalanceMin, -16 * 60);
 
-  // data il primo del mese: nessun mese parziale
-  st.settings.startDate = '2026-11-01';
-  assert.equal(monthSummary(st, '2026-11').countedFrom, null);
-  assert.equal(monthSummary(st, '2026-11').countedMin, 18 * 60);
+  const before = periodSummary(st, '2026-10');                 // dal 12 ottobre all'11 novembre: finisce prima della data
+  assert.equal(before.beforeStart, true);
+  assert.equal(before.hoursBalanceMin, null);
+  assert.equal(before.netMin, 4 * 60);                         // il turno del 5 nov resta visibile nelle ore
 
-  // data futura: ancora niente da contare
-  st.settings.startDate = '2026-12-01';
+  // il saldo paga conta dalla data in poi: 18 h x 10 = 180, ricevuto solo il 50 € del 14 dic
+  assert.deepEqual(payBalance(st), { earned: 180, paid: 50, due: 130 });
+  st.settings.startDate = '2027-01-01';                        // data futura: niente da contare ancora
   assert.deepEqual(payBalance(st), { earned: 0, paid: 0, due: 0 });
-  assert.equal(monthSummary(st, '2026-11').beforeStart, true);
 });
 
-test('primo turno registrato e validazione della data di inizio', () => {
-  assert.equal(firstShiftDay(stateWith()), null);
-  const st = stateWith([{ start: '2026-11-20T08:00', end: '2026-11-20T12:00' }, { start: '2026-11-03T22:00', end: '2026-11-04T02:00' }]);
-  assert.equal(firstShiftDay(st), '2026-11-03');
-  const keep = store.importBackup(JSON.stringify({ version: 1, settings: { startDate: '2026-11-16' }, shifts: [] }));
-  assert.equal(keep.settings.startDate, '2026-11-16');
-  for (const bad of ['16/11/2026', 'domani', '2026-13', 5]) {
+test('validazione della data di inizio nel backup', () => {
+  const keep = store.importBackup(JSON.stringify({ version: 1, settings: { startDate: '2026-11-12' }, shifts: [] }));
+  assert.equal(keep.settings.startDate, '2026-11-12');
+  for (const bad of ['12/11/2026', 'domani', '2026-13', 5]) {
     assert.equal(store.importBackup(JSON.stringify({ version: 1, settings: { startDate: bad }, shifts: [] })).settings.startDate, '');
   }
   assert.equal(store.emptyState().settings.startDate, '');

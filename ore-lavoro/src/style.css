@@ -61,7 +61,8 @@ small { color: var(--muted); font-size: var(--fs-sm); }
 .title { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 0 4px; }
 .title h1, .month-nav h1 { font-size: var(--fs-xl); font-weight: 700; letter-spacing: -.02em; text-wrap: balance; }
 .title h1::first-letter, .month-nav h1::first-letter, .card h2::first-letter { text-transform: uppercase; }
-.month-nav { display: flex; align-items: center; justify-content: space-between; }
+.month-nav { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.month-nav h1.range { font-size: var(--fs-lg); text-align: center; }
 .icon { width: 48px; height: 48px; border-radius: 50%; background: var(--surface); display: grid; place-items: center; box-shadow: var(--shadow-1); }
 
 /* Schede: un tono più alto dello sfondo, ombra tinta di indaco */

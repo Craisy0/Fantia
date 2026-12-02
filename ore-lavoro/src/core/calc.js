@@ -1,5 +1,5 @@
 // Calcolo di ore, guadagni e saldi. Nessuna dipendenza dal DOM.
-import { MIN, parseStamp, parseDay, dayOf, addDays, monthRange } from './time.js';
+import { MIN, parseStamp, parseDay, dayOf, addDays, addMonths, monthKey } from './time.js';
 import { isFestive } from './holidays.js';
 
 const round2 = (n) => Math.round(n * 100) / 100;
@@ -57,30 +57,44 @@ export function rangeSummary(state, from, to) {
   return tot;
 }
 
-/** Primo giorno da contare per obiettivo e saldo paga: la data di inizio scelta, o l'inizio dei tempi. */
+/** Primo giorno da contare per il saldo paga: la data di inizio scelta, o l'inizio dei tempi. */
 export const countFrom = (state) => state.settings.startDate || '0000-01-01';
 
-/** Giorno del primo turno registrato (per impostare l'inizio del conteggio), o null. */
-export function firstShiftDay(state) {
-  return state.shifts.length ? dayOf(state.shifts.map((x) => x.start).sort()[0]) : null;
+/** Giorno del mese in cui inizia ogni mese di conteggio: quello della data scelta, oppure 1 (mese di calendario). */
+export const anchorDay = (state) => (state.settings.startDate ? Number(state.settings.startDate.slice(8, 10)) : 1);
+
+/** Primo giorno del mese di conteggio che inizia nel mese `ym` (nei mesi più corti, l'ultimo giorno). */
+function periodStartIn(ym, day) {
+  const [y, m] = ym.split('-').map(Number);
+  const last = new Date(y, m, 0).getDate();
+  return `${ym}-${String(Math.min(day, last)).padStart(2, '0')}`;
+}
+
+/** Estremi del mese di conteggio che inizia nel mese `ym`: dal giorno di inizio al giorno prima del mese dopo. */
+export function periodRange(state, ym) {
+  const day = anchorDay(state);
+  return { from: periodStartIn(ym, day), to: addDays(periodStartIn(addMonths(ym, 1), day), -1) };
+}
+
+/** Chiave (mese di inizio) del mese di conteggio che contiene il giorno. */
+export function periodKeyOf(state, dayKey) {
+  const ym = monthKey(dayKey);
+  return dayKey >= periodStartIn(ym, anchorDay(state)) ? ym : addMonths(ym, -1);
 }
 
 /**
- * Riepilogo del mese. Le ore e il guadagno del mese sono sempre tutti; obiettivo e saldo ore
- * contano solo dalla data di inizio. Nel mese della data l'obiettivo resta intero.
+ * Riepilogo di un mese di conteggio (dal giorno scelto al giorno prima del mese dopo; senza data
+ * scelta è il mese di calendario). L'obiettivo ore è quello mensile intero; i periodi che finiscono
+ * prima della data di inizio non hanno obiettivo né saldo ore.
  */
-export function monthSummary(state, ym) {
-  const { from, to } = monthRange(ym);
+export function periodSummary(state, ym) {
+  const { from, to } = periodRange(state, ym);
   const sum = rangeSummary(state, from, to);
   const start = state.settings.startDate;
   const target = state.settings.monthlyTargetHours * 60;
-  const beforeStart = Boolean(start) && to < start;                 // mese interamente prima della data
-  const partial = Boolean(start) && start > from && start <= to;    // la data cade dentro il mese
   sum.targetMin = target;
-  sum.beforeStart = beforeStart;
-  sum.countedFrom = partial ? start : null;
-  sum.countedMin = beforeStart ? 0 : partial ? rangeSummary(state, start, to).netMin : sum.netMin;
-  sum.hoursBalanceMin = target > 0 && !beforeStart ? sum.countedMin - target : null;
+  sum.beforeStart = Boolean(start) && to < start;
+  sum.hoursBalanceMin = target > 0 && !sum.beforeStart ? sum.netMin - target : null;
   sum.payments = round2(state.payments.filter((p) => p.date >= from && p.date <= to)
     .reduce((t, p) => t + p.amount, 0));
   return sum;
