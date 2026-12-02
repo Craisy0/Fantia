@@ -28,10 +28,10 @@
   {
    "nome": "Taylor K.",
    "club": "LAZ",
-   "motivo": "Il centrocampista il 25 novembre non ha terminato l'allenamento a causa di un edema muscolare alla gamba che lo ha poi escluso a Torino contro i granata. Da valutare, ma dovrebbe saltare il match di domenica contro l'Atalanta all'Olimpico e provare a tornare convocabile nel derby della 15a giornata di A.",
+   "motivo": "edema muscolare alla gamba, da valutare contro l'Atalanta (14a).",
    "rientro_giornata_serie_a": 15,
-   "rientro_nota": "salta la 14a, punta al derby della 15a",
-   "aggiornato": "2026-12-01"
+   "rientro_nota": "da valutare per la 14a, punta al derby della 15a",
+   "aggiornato": "2026-12-02"
   },
   {
    "nome": "Romero D.",
@@ -52,10 +52,10 @@
   {
    "nome": "Cacciamani",
    "club": "TOR",
-   "motivo": "l'ala dei granata KO il 28 novembre contro la Lazio vittima di un guaio muscolare alla gamba che andrà valutato. Assente di certo domenica a Genova contro il Grifone.",
-   "rientro_giornata_serie_a": 15,
-   "rientro_nota": "assente di certo nella 14a",
-   "aggiornato": "2026-12-01"
+   "motivo": "elongazione al bicipite femorale della coscia sinistra (KO il 28 novembre contro la Lazio), assente di certo contro il Genoa (14a), rientro dalla meta' di dicembre.",
+   "rientro_giornata_serie_a": 16,
+   "rientro_nota": "meta' dicembre (aggiornato il 2/12, prima: assente nella 14a)",
+   "aggiornato": "2026-12-02"
   },
   {
    "nome": "Davis K.",
@@ -204,18 +204,18 @@
   {
    "nome": "Viery",
    "club": "FIO",
-   "motivo": "il difensore costretto al cambio il 23 novembre a Monza per una esione del capo lungo del bicipite femorale della coscia sinistra, recuperabile dalla seconda metà di dicembre.",
+   "motivo": "lesione del capo lungo del bicipite femorale della coscia sinistra, recuperabile dalla meta' di dicembre.",
    "rientro_giornata_serie_a": 16,
-   "rientro_nota": "seconda meta' di dicembre",
-   "aggiornato": "2026-12-01"
+   "rientro_nota": "meta' dicembre",
+   "aggiornato": "2026-12-02"
   },
   {
    "nome": "De Gea",
    "club": "FIO",
-   "motivo": "il portiere viola il 29 novembre a Udine costretto al cambio per un guaio muscolare alla gamba che andrà valutato. Assente lunedì contro il Cagliari.",
+   "motivo": "indurimento muscolare alla gamba, in dubbio dal 1' contro il Cagliari (14a).",
    "rientro_giornata_serie_a": 15,
-   "rientro_nota": "assente nella 14a",
-   "aggiornato": "2026-12-01"
+   "rientro_nota": "in dubbio nella 14a",
+   "aggiornato": "2026-12-02"
   },
   {
    "nome": "Kolo Muani",
@@ -348,10 +348,18 @@
   {
    "nome": "Piotrowski",
    "club": "UDI",
-   "motivo": "lieve affaticamento muscolare, in dubbio contro la Juventus (14a).",
+   "motivo": "affaticamento muscolare, recuperabile dalla seconda meta' di dicembre.",
+   "rientro_giornata_serie_a": 16,
+   "rientro_nota": "seconda meta' di dicembre (aggiornato il 2/12, prima: in dubbio nella 14a)",
+   "aggiornato": "2026-12-02"
+  },
+  {
+   "nome": "Malen",
+   "club": "ROM",
+   "motivo": "doppio taglio al tallone, in dubbio dal 1' contro il Bologna (14a).",
    "rientro_giornata_serie_a": 15,
-   "rientro_nota": "in dubbio nelle probabili formazioni della 14a (incrocio su tutte le rose del 2026-12-01 pomeriggio)",
-   "aggiornato": "2026-12-01"
+   "rientro_nota": "in dubbio nelle probabili formazioni della 14a",
+   "aggiornato": "2026-12-02"
   }
  ]
 }
