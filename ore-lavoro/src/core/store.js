@@ -8,6 +8,7 @@ export function defaultSettings() {
   return {
     rate: 10, currency: '€',
     monthlyTargetHours: 0,
+    dayHours: 6,                        // ore di una giornata: linea del grafico, anello di Oggi, colori del calendario
     startDate: '',                      // da questo giorno contano obiettivo ore e saldo paga ('' = dall'inizio)
     reminder: { enabled: false, time: '18:00', days: [1, 2, 3, 4, 5] },
   };
@@ -42,6 +43,7 @@ export function normalize(raw) {
   for (const k of Object.keys(base)) s[k] = typeof given[k] === typeof base[k] ? given[k] : base[k];
   s.reminder = { ...base.reminder, ...(given.reminder || {}) };
   if (!DAY.test(s.startDate)) s.startDate = '';
+  if (!(s.dayHours >= 0.5 && s.dayHours <= 24)) s.dayHours = base.dayHours;
 
   // I turni "in corso" delle versioni precedenti (senza fine) vengono scartati; assenze e
   // impostazioni che non esistono più vengono ignorate.

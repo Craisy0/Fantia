@@ -195,6 +195,16 @@ test('mese di conteggio: ore, guadagno, obiettivo e saldo ore del periodo', () =
   assert.deepEqual(payBalance(st), { earned: 0, paid: 0, due: 0 });
 });
 
+test('ore di una giornata: predefinito 6, valori fuori scala ripristinati', () => {
+  assert.equal(store.emptyState().settings.dayHours, 6);
+  const imp = (v) => store.importBackup(JSON.stringify({ version: 1, settings: { dayHours: v }, shifts: [] })).settings.dayHours;
+  assert.equal(imp(7.5), 7.5);
+  assert.equal(imp(8), 8);
+  for (const bad of [0, -1, 0.2, 25, 'x', null]) assert.equal(imp(bad), 6);
+  // un backup di una versione precedente, senza il campo, riceve il valore predefinito
+  assert.equal(store.importBackup(JSON.stringify({ version: 1, settings: { rate: 9 }, shifts: [] })).settings.dayHours, 6);
+});
+
 test('validazione della data di inizio nel backup', () => {
   const keep = store.importBackup(JSON.stringify({ version: 1, settings: { startDate: '2026-11-12' }, shifts: [] }));
   assert.equal(keep.settings.startDate, '2026-11-12');
@@ -245,7 +255,7 @@ test('backup delle versioni precedenti: turni aperti scartati, assenze e campi v
   assert.equal(old.shifts.length, 1);
   assert.deepEqual(Object.keys(old.shifts[0]).sort(), ['end', 'id', 'note', 'rate', 'start']);
   assert.deepEqual(Object.keys(old).sort(), ['payments', 'settings', 'shifts', 'version']);
-  assert.deepEqual(Object.keys(old.settings).sort(), ['currency', 'monthlyTargetHours', 'rate', 'reminder', 'startDate']);
+  assert.deepEqual(Object.keys(old.settings).sort(), ['currency', 'dayHours', 'monthlyTargetHours', 'rate', 'reminder', 'startDate']);
   assert.equal(old.settings.rate, 11);
   assert.equal(daySummary(old, '2026-11-17').pay, 44);
 });

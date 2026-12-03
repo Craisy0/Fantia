@@ -83,6 +83,9 @@ async function main(scheme) {
   body = await text('#view');
   assert.match(body, /11h 00m/); assert.match(body, /110,00/); assert.match(body, /10,00/);  // 110 maturati, 100 ricevuti
   assert.doesNotMatch(body, /Assenze|Ferie|Malattia|Permessi|notturne|festive|Straordinari/);
+  // La linea del grafico segna le ore di una giornata: 6 di default
+  assert.equal((await page.innerText('.mgrid')).trim(), '6 h');
+
   // Grafico mensile: toccando una colonna si legge il giorno
   assert.equal(await page.locator('.mcol').count(), 30);
   const cb0 = await page.locator('.mchart').boundingBox();
@@ -115,7 +118,7 @@ async function main(scheme) {
   assert.match(paga, /Tariffa oraria/);
   assert.doesNotMatch(paga, /Maggiorazione|Domenica|Fascia|Straord/);
   assert.equal(await page.locator('[data-setting]').evaluateAll((els) => els.map((e) => e.dataset.setting).sort().join(',')),
-    'monthlyTargetHours,rate,reminder.enabled,reminder.time,startDate');
+    'dayHours,monthlyTargetHours,rate,reminder.enabled,reminder.time,startDate');
   await page.fill('[data-setting=monthlyTargetHours]', '20'); await page.locator('[data-setting=monthlyTargetHours]').blur();
   await page.fill('[data-setting=rate]', '12.5'); await page.locator('[data-setting=rate]').blur();
   // Con turni già registrati a 10 €/h il cambio di tariffa chiede se ricalcolarli: qui si sceglie "solo i turni nuovi"
@@ -227,6 +230,20 @@ async function main(scheme) {
   assert.equal(await p4.locator('[data-action=start-clear]').isDisabled(), true);
   t = await rie(); assert.match(t, /Novembre 2026/); assert.doesNotMatch(t, /Prima dell'inizio/);
   assert.deepEqual(p4.errors, []);
+
+  // Ore di una giornata: linea del grafico, anello di Oggi e colori del calendario seguono l'impostazione
+  const p5 = await mk(`if (!localStorage.getItem('ore-lavoro:v1')) localStorage.setItem('ore-lavoro:v1', ${JSON.stringify(simple)});`);
+  assert.match(await p5.getAttribute('.dial', 'aria-label'), /su 6 ore/);   // 4 h su 6
+  await p5.click('[data-tab=riepilogo]'); assert.equal((await p5.innerText('.mgrid')).trim(), '6 h');
+  await p5.click('[data-tab=impostazioni]');
+  assert.equal(await p5.inputValue('[data-setting=dayHours]'), '6');
+  await p5.fill('[data-setting=dayHours]', '0'); await p5.locator('[data-setting=dayHours]').blur();        // fuori scala: rifiutato
+  assert.match(await p5.innerText('#toast'), /tra 0,5 e 24 ore/);
+  assert.equal(await p5.inputValue('[data-setting=dayHours]'), '6');
+  await p5.fill('[data-setting=dayHours]', '7.5'); await p5.locator('[data-setting=dayHours]').blur();
+  await p5.click('[data-tab=riepilogo]'); assert.equal((await p5.innerText('.mgrid')).trim(), '7,5 h');
+  await p5.click('[data-tab=oggi]'); assert.match(await p5.getAttribute('.dial', 'aria-label'), /su 7,5 ore/);
+  assert.deepEqual(p5.errors, []);
 
   // Dati salvati dalle versioni precedenti: turno aperto scartato, assenze e campi vecchi ignorati
   const old = JSON.stringify({ version: 1,

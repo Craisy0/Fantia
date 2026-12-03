@@ -302,6 +302,7 @@ view.addEventListener('change', async (e) => {
   else if (el.type === 'number') {
     value = numberOf(el.value);
     if (!Number.isFinite(value) || value < 0) { toast('Valore non valido.'); render(); return; }
+    if (key === 'dayHours' && !(value >= 0.5 && value <= 24)) { toast('Inserisci un valore tra 0,5 e 24 ore.'); render(); return; }
   } else {
     value = el.value;
     if (!value && key !== 'startDate') { render(); return; }   // la data di inizio si può svuotare

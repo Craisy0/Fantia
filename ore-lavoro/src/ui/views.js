@@ -54,8 +54,8 @@ function addButtons(day) {
   </div>`;
 }
 
-/** Intensità del riempimento nel calendario: 1 (poche ore) … 4 (giornata lunga). */
-const level = (min) => (min <= 120 ? 1 : min <= 300 ? 2 : min <= 480 ? 3 : 4);
+/** Intensità del riempimento nel calendario: 1 (poche ore) … 3 (giornata piena) … 4 (oltre la giornata). */
+const level = (min, dayMin) => (min <= dayMin * 0.25 ? 1 : min <= dayMin * 0.625 ? 2 : min <= dayMin ? 3 : 4);
 
 const ic = (name, tone) => `<span class="ic ${tone}">${icon(name, 22)}</span>`;
 const stat = (label, value, cls = '', glyph = '') => `<div class="stat ${cls}">${glyph}<div><small>${label}</small><b>${value}</b></div></div>`;
@@ -85,12 +85,11 @@ function monthNav(ym) {
 }
 
 /**
- * Quadrante: tacche dei minuti e delle ore e un anello che si riempie fino a 8 ore.
+ * Quadrante: tacche dei minuti e delle ore e un anello che si riempie fino alle ore di una giornata.
  * L'arco usa pathLength=100, quindi la lunghezza è direttamente la percentuale.
  */
-const GOAL_MIN = 8 * 60;
-function dialSvg(min) {
-  const pct = Math.min(100, Math.round((min / GOAL_MIN) * 1000) / 10);
+function dialSvg(min, goalMin) {
+  const pct = Math.min(100, Math.round((min / goalMin) * 1000) / 10);
   return `<svg viewBox="0 0 240 240" aria-hidden="true" fill="none">
     <g transform="rotate(-90 120 120)">
       <circle class="tick-m" cx="120" cy="120" r="108" stroke-width="7" pathLength="60" stroke-dasharray="0.14 0.86" stroke-dashoffset="0.07"/>
@@ -112,10 +111,11 @@ export function todayView(state, now) {
   const pKey = periodKeyOf(state, today);
   const month = periodSummary(state, pKey);
   const festa = holidayName(today);
+  const dayMin = state.settings.dayHours * 60;
 
   const punch = `<section class="hero">
-    <div class="dial" role="img" aria-label="${fmtDuration(d.netMin)} su 8 ore">
-      ${dialSvg(d.netMin)}
+    <div class="dial" role="img" aria-label="${fmtDuration(d.netMin)} su ${hoursShort(dayMin)} ore">
+      ${dialSvg(d.netMin, dayMin)}
       <div class="dial-c"><small>Ore di oggi</small><b class="${fmtDuration(d.netMin).length > 6 ? 'long' : ''}">${fmtDuration(d.netMin)}</b><span>${fmtMoney(d.pay, cur)}</span></div>
     </div>
     <button class="btn light big" data-action="add-shift" data-day="${today}">+ Aggiungi turno</button>
@@ -165,7 +165,7 @@ export function calendarView(state, ui, now) {
     const d = daySummary(state, day);
     const cls = [
       'cell', day === today ? 'today' : '', day === ui.day ? 'selected' : '',
-      d.festive ? 'festive' : '', d.netMin >= 1 ? `worked lv${level(d.netMin)}` : '',
+      d.festive ? 'festive' : '', d.netMin >= 1 ? `worked lv${level(d.netMin, state.settings.dayHours * 60)}` : '',
     ].join(' ');
     cells.push(`<button class="${cls}" data-action="pick-day" data-day="${day}">
       <b>${parseDay(day).getDate()}</b><small>${d.netMin >= 1 ? hoursShort(d.netMin) : ''}</small>
@@ -190,7 +190,7 @@ export function calendarView(state, ui, now) {
 
 /**
  * Ore di ogni giorno del mese. Un solo colore e una sola scala; la linea tratteggiata
- * segna le 8 ore. Toccando una colonna si legge il giorno (al posto dell'hover).
+ * segna le ore di una giornata. Toccando una colonna si legge il giorno (al posto dell'hover).
  */
 /** Riga di lettura del grafico: giorno scelto, ore e guadagno. */
 /** Testo letto dagli screen reader per il giorno scelto nel grafico. */
@@ -207,7 +207,8 @@ export function readoutHtml(state, day) {
 function monthChart(state, from, to, sel) {
   const days = [];
   for (let day = from; day <= to; day = addDays(day, 1)) days.push(daySummary(state, day));
-  const maxMin = Math.max(480, ...days.map((x) => x.netMin));
+  const dayMin = state.settings.dayHours * 60;
+  const maxMin = Math.max(dayMin, ...days.map((x) => x.netMin));
   const cols = days.map((x) => `<div class="mcol ${x.day === sel ? 'sel' : ''}" data-day="${x.day}">
     <i class="${x.netMin >= 1 ? '' : 'none'}" style="height:${x.netMin >= 1 ? Math.max(3, Math.round((x.netMin / maxMin) * 100)) : 0}%"></i></div>`).join('');
   const ticks = [1, 8, 15, 22, 29].filter((n) => n <= days.length)
@@ -215,7 +216,7 @@ function monthChart(state, from, to, sel) {
   return `<div class="mchart-wrap">
       <div class="mchart" style="--n:${days.length}" role="slider" tabindex="0" aria-label="Ore di ogni giorno del periodo"
         aria-valuemin="1" aria-valuemax="${days.length}" aria-valuenow="${days.findIndex((x) => x.day === sel) + 1}" aria-valuetext="${chartText(state, sel)}">
-        <span class="mgrid" style="bottom:${(480 / maxMin) * 100}%"><em>8 h</em></span>${cols}
+        <span class="mgrid" style="bottom:${(dayMin / maxMin) * 100}%"><em>${hoursShort(dayMin)} h</em></span>${cols}
       </div>
       <div class="mticks" style="--n:${days.length}" aria-hidden="true">${ticks}</div>
     </div>
@@ -330,6 +331,8 @@ export function settingsView(state, native) {
     <section class="card">
       <h2>Obiettivo</h2>
       ${numField('monthlyTargetHours', 'Obiettivo ore mensili', 'h')}
+      ${numField('dayHours', 'Ore di una giornata', 'h', '0.5')}
+      <p class="hint">Le ore di una giornata di lavoro: segnano la linea tratteggiata del grafico, riempiono l'anello di Oggi e graduano i colori del calendario.</p>
     </section>
     <section class="card">
       <h2>Mese di conteggio</h2>

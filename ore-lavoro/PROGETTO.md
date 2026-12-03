@@ -96,7 +96,8 @@ prima dell'uso):
 - **Sfondo**: grigio chiarissimo uniforme (`#f3f4f8`) con schede bianche, come nei primi test. Provati aloni
   colorati e grana, poi tolti su richiesta. Niente sfumature sulle schede.
 - **Scheda principale**: l'unico punto audace di ogni schermata. In Oggi è un quadrante con tacche dei minuti e
-  delle ore e un anello che si riempie fino a 8 ore (l'arco si anima solo quando si cambia scheda).
+  delle ore e un anello che si riempie fino alle ore di una giornata, 6 di default, impostabili in Impostazioni (l'arco
+  si anima solo quando si cambia scheda).
 - **Superfici a toni** con ombre tinte di indaco; barra in basso fluttuante con la scheda attiva piena.
 - **Scala tipografica ridotta** (12, 14, 16, 20, 28, 36 px) su griglia da 4/8 px, tre pesi; cifre allineate.
 - **Bersagli di tocco di almeno 48 px**; il grafico del mese è un unico cursore (tocco, scorrimento del dito,
