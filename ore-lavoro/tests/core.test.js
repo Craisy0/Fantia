@@ -1,9 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { fmtDuration, weekStart, monthRange, addMonths, parseStamp, addDays } from '../src/core/time.js';
+import { fmtDuration, weekStart, monthRange, addMonths, parseStamp, addDays, daysBetween } from '../src/core/time.js';
 import { easter, holidayName, isFestive } from '../src/core/holidays.js';
 import { daySummary, periodSummary, weekSummary, payBalance, rateImpact, periodRange, periodKeyOf } from '../src/core/calc.js';
 import * as store from '../src/core/store.js';
+import * as backup from '../src/core/backup.js';
 import { dateKey } from '../src/core/time.js';
 
 const at = (s) => parseStamp(s);
@@ -258,4 +259,64 @@ test('backup delle versioni precedenti: turni aperti scartati, assenze e campi v
   assert.deepEqual(Object.keys(old.settings).sort(), ['currency', 'dayHours', 'monthlyTargetHours', 'rate', 'reminder', 'startDate']);
   assert.equal(old.settings.rate, 11);
   assert.equal(daySummary(old, '2026-11-17').pay, 44);
+});
+
+test('giorni tra due date, anche a cavallo dell\'ora legale', () => {
+  assert.equal(daysBetween('2026-11-17', '2026-11-17'), 0);
+  assert.equal(daysBetween('2026-11-10', '2026-11-17'), 7);
+  assert.equal(daysBetween('2026-03-28', '2026-03-30'), 2);    // passaggio all'ora legale
+  assert.equal(daysBetween('2026-10-24', '2026-10-26'), 2);    // ritorno all'ora solare
+  assert.equal(daysBetween('2026-12-31', '2027-01-02'), 2);
+  assert.equal(daysBetween('2026-11-17', '2026-11-10'), -7);
+});
+
+test('avviso di backup: dopo 7 giorni, si rimanda di 2, sparisce dopo il backup', () => {
+  const empty = store.emptyState();
+  const withData = stateWith([{ start: '2026-11-10T08:00', end: '2026-11-10T12:00' }]);
+  let meta = backup.emptyMeta();
+  assert.equal(backup.backupDue(meta, empty, '2026-11-30'), null);          // niente dati, niente da proteggere
+  assert.equal(backup.noteData(meta, empty, '2026-11-10'), meta);           // e nulla da ricordare (stesso oggetto)
+  meta = backup.noteData(meta, withData, '2026-11-10');                      // primi dati: si ricorda il giorno
+  assert.equal(meta.since, '2026-11-10');
+  assert.equal(backup.noteData(meta, withData, '2026-11-12'), meta);        // e non si sovrascrive
+  assert.equal(backup.backupDue(meta, withData, '2026-11-16'), null);       // 6 giorni: ancora presto
+  assert.deepEqual(backup.backupDue(meta, withData, '2026-11-17'), { days: 7, never: true });
+  meta = backup.postpone(meta, '2026-11-17');                                 // «Più tardi»
+  assert.equal(meta.snooze, '2026-11-19');
+  assert.equal(backup.backupDue(meta, withData, '2026-11-18'), null);
+  assert.deepEqual(backup.backupDue(meta, withData, '2026-11-19'), { days: 9, never: true });
+  meta = backup.markBackup(meta, '2026-11-19');                               // backup fatto: si riparte da lì
+  assert.equal(meta.snooze, '');
+  assert.equal(backup.backupDue(meta, withData, '2026-11-25'), null);
+  assert.deepEqual(backup.backupDue(meta, withData, '2026-11-26'), { days: 7, never: false });
+  assert.equal(backup.backupAge(meta, withData, '2026-11-01'), 0);          // orologio indietro: mai negativo
+});
+
+test('avviso di backup: testi, salvataggio e valori non validi', () => {
+  assert.equal(backup.agoText(0), 'oggi');
+  assert.equal(backup.agoText(1), 'ieri');
+  assert.equal(backup.agoText(5), '5 giorni fa');
+  const mem = new Map();
+  const storage = { getItem: (k) => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, v) };
+  assert.deepEqual(backup.loadMeta(storage), backup.emptyMeta());
+  const meta = { last: '2026-11-17', since: '2026-11-01', snooze: '', install: '2026-11-20' };
+  backup.saveMeta(storage, meta);
+  assert.deepEqual(backup.loadMeta(storage), meta);
+  mem.set(backup.BACKUP_KEY, '{"last":"ieri","since":5}');                    // date non valide: ignorate
+  assert.deepEqual(backup.loadMeta(storage), backup.emptyMeta());
+  mem.set(backup.BACKUP_KEY, 'non è json');
+  assert.deepEqual(backup.loadMeta(storage), backup.emptyMeta());
+  assert.doesNotThrow(() => backup.saveMeta({ setItem() { throw new Error('memoria piena'); } }, meta));
+  // i dati dell'avviso stanno a parte: non finiscono nel file di backup né nei dati dell'app
+  assert.doesNotMatch(store.exportBackup(store.emptyState()), /snooze|since|install/);
+  assert.notEqual(backup.BACKUP_KEY, store.STORAGE_KEY);
+});
+
+test('guida per aggiungere l\'app alla Home: si rimanda di 3 giorni', () => {
+  let meta = backup.emptyMeta();
+  assert.equal(backup.installDue(meta, '2026-11-17'), true);
+  meta = backup.postponeInstall(meta, '2026-11-17');
+  assert.equal(meta.install, '2026-11-20');
+  assert.equal(backup.installDue(meta, '2026-11-19'), false);
+  assert.equal(backup.installDue(meta, '2026-11-20'), true);
 });

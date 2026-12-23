@@ -1,8 +1,9 @@
 // Le quattro schermate. Ogni funzione restituisce HTML a partire dallo stato.
 import {
-  dateKey, dayOf, timeOf, addDays, weekStart, monthKey, monthRange, parseDay,
+  dateKey, dayOf, timeOf, addDays, weekStart, monthKey, monthRange, parseDay, daysBetween,
   fmtDuration, fmtMoney, fmtDay, fmtMonth, fmtDate, fmtRange,
 } from '../core/time.js';
+import { agoText } from '../core/backup.js';
 import { holidayName } from '../core/holidays.js';
 import {
   daySummary, weekSummary, periodSummary, periodKeyOf, periodRange, anchorDay, rangeSummary, payBalance, weekdayIndex,
@@ -100,9 +101,43 @@ function dialSvg(min, goalMin) {
   </svg>`;
 }
 
+// ---- Avvisi della versione web ------------------------------------------------
+
+/** Solo su iPhone, in una scheda di Safari: i dati della scheda e quelli dell'icona sulla Home sono separati. */
+function installNotice() {
+  return `<section class="card notice">
+    <div class="notice-top">
+      <span class="ic hours">${icon('smartphone', 22)}</span>
+      <div><h2>Aggiungi l'app alla Home</h2><p class="hint">Così i dati restano al sicuro e l'app funziona anche senza rete.</p></div>
+    </div>
+    <ol class="steps">
+      <li>In Safari tocca <b>Condividi</b> ${icon('share', 18)}.</li>
+      <li>Scegli <b>Aggiungi alla schermata Home</b> ${icon('square-plus', 18)} e conferma. Se compare «Apri come app web», lascialo attivo.</li>
+      <li>Apri Ore Lavoro dall'icona. I dati inseriti qui nel browser non passano all'app: se ne hai, salva un backup e ripristinalo nell'app.</li>
+    </ol>
+    <div class="btn-row"><button class="btn plain" data-action="install-later">Non ora</button></div>
+  </section>`;
+}
+
+/** Il backup è vecchio (o non c'è mai stato): un tocco apre il pannello di condivisione. */
+function backupNotice({ days, never }) {
+  const lead = never ? 'Non ne hai ancora salvato nessuno.' : `L'ultimo è di ${days} giorni fa.`;
+  return `<section class="card notice">
+    <div class="notice-top">
+      <span class="ic hours">${icon('save', 22)}</span>
+      <div><h2>Salva un backup</h2><p class="hint">${lead} I dati sono solo su questo telefono.</p></div>
+    </div>
+    <div class="btn-row">
+      <button class="btn plain" data-action="backup-later">Più tardi</button>
+      <button class="btn primary" data-action="export">Salva backup</button>
+    </div>
+  </section>`;
+}
+
 // ---- Oggi ------------------------------------------------------------------
 
-export function todayView(state, now) {
+/** `notices`: { install: boolean, backup: { days, never } | null } (vuoti nell'app Android). */
+export function todayView(state, now, notices = {}) {
   const cur = state.settings.currency;
   const today = dateKey(now);
   const d = daySummary(state, today);
@@ -134,7 +169,9 @@ export function todayView(state, now) {
   return `<header class="title">
       <h1>${fmtDay(today)}</h1>${festa ? `<span class="chip festive">${festa}</span>` : ''}
     </header>
+    ${notices.install ? installNotice() : ''}
     ${punch}
+    ${notices.backup ? backupNotice(notices.backup) : ''}
     <section class="card">
       <h2>Turni di oggi</h2>
       ${dayList(d, cur, 'Nessun turno oggi', 'Tocca «Aggiungi turno» per registrare le ore.')}
@@ -311,7 +348,8 @@ export function summaryView(state, ui, now) {
 
 // ---- Impostazioni ----------------------------------------------------------
 
-export function settingsView(state, native) {
+/** `env`: { native, pwa, last, today } — dove gira l'app, giorno dell'ultimo backup ('' = mai) e giorno di oggi. */
+export function settingsView(state, { native, pwa, last = '', today = dateKey(new Date()) }) {
   const s = state.settings;
   const current = periodRange(state, periodKeyOf(state, dateKey(new Date())));
   const numField = (key, label, unit, step = '1') => `<label class="field">
@@ -344,7 +382,7 @@ export function settingsView(state, native) {
       </div>
       <p class="hint">Scegli il giorno da cui inizia il tuo primo mese di conteggio. Ogni mese va da quel giorno al giorno prima del mese dopo (per esempio dal 12 all'11). Riepilogo, obiettivo ore e saldo ore seguono questo periodo; il saldo paga conta da questa data. Turni e pagamenti precedenti restano nell'app ma non contano. Il calendario resta a mesi di calendario.</p>
     </section>
-    <section class="card">
+    ${pwa ? '' : `<section class="card">
       <h2>Promemoria</h2>
       <label class="field"><span>Ricordami di registrare le ore</span>
         <input type="checkbox" class="switch" data-setting="reminder.enabled" ${s.reminder.enabled ? 'checked' : ''}></label>
@@ -352,12 +390,15 @@ export function settingsView(state, native) {
         <input type="time" data-setting="reminder.time" value="${s.reminder.time}"></label>
       <div class="field stack"><span>Giorni</span><span class="chips">${dayChips}</span></div>
       ${native ? '' : '<p class="hint">Le notifiche funzionano solo nell\'app installata sul telefono.</p>'}
-    </section>
+    </section>`}
     <section class="card">
       <h2>Backup</h2>
-      <p class="hint">I dati sono salvati solo su questo telefono. Esporta un backup ogni tanto e conservalo altrove (Drive, email): serve se cambi o perdi il telefono.</p>
+      ${native
+    ? '<p class="hint">I dati sono salvati solo su questo telefono. Esporta un backup ogni tanto e conservalo altrove (Drive, email): serve se cambi o perdi il telefono.</p>'
+    : `<p class="hint">I dati sono salvati solo su questo telefono, nella memoria del browser. Salva un backup ogni tanto (File, iCloud Drive, email): serve se cambi telefono, se cancelli l'app o se il browser elimina i dati.</p>
+      <p class="hint"><b>Ultimo backup:</b> ${last ? `${agoText(daysBetween(last, today))} (${fmtDate(last)})` : 'nessuno su questo telefono'}.</p>`}
       <div class="btn-row">
-        <button class="btn ghost" data-action="export">Esporta backup</button>
+        <button class="btn ghost" data-action="export">${native ? 'Esporta backup' : 'Salva backup'}</button>
         <button class="btn ghost" data-action="import">Ripristina da file</button>
       </div>
       <p class="hint">Salvati: ${count(state.shifts.length, 'turno', 'turni')} e ${count(state.payments.length, 'pagamento', 'pagamenti')}.</p>

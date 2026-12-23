@@ -11,13 +11,14 @@ const URL = process.env.URL || 'file://' + path.resolve(__dirname, '../../dist/p
 
 async function main(scheme) {
   const browser = await chromium.launch();
-  const mk = async (init) => {
-    const ctx = await browser.newContext({ ...devices['Pixel 7'], locale: 'it-IT', timezoneId: 'Europe/Rome', colorScheme: scheme });
+  const mk = async (init, opts = {}) => {
+    const ctx = await browser.newContext({ ...devices['Pixel 7'], locale: 'it-IT', timezoneId: 'Europe/Rome', colorScheme: scheme, ...opts });
     const page = await ctx.newPage();
     page.errors = [];
     page.on('pageerror', (e) => page.errors.push(e.message));
     page.on('console', (m) => m.type() === 'error' && page.errors.push(m.text()));
     await page.clock.install({ time: new Date('2026-11-17T08:00:00') });
+    await page.addInitScript('navigator.canShare = undefined; navigator.share = undefined;');   // di base niente condivisione file: si prova la copia
     if (init) await page.addInitScript(init);
     await page.goto(URL);
     return page;
@@ -80,6 +81,10 @@ async function main(scheme) {
   await page.click('[data-action=add-payment]');
   await fill('amount', '100');
   await page.click('dialog [type=submit]');
+  // Dopo un nuovo pagamento l'app propone un backup, senza obbligo
+  assert.match(await text('#confirm'), /Salvare un backup\?/);
+  await page.click('[data-box=close]');
+  assert.equal(await page.locator('#confirm[open]').count(), 0);
   body = await text('#view');
   assert.match(body, /11h 00m/); assert.match(body, /110,00/); assert.match(body, /10,00/);  // 110 maturati, 100 ricevuti
   assert.doesNotMatch(body, /Assenze|Ferie|Malattia|Permessi|notturne|festive|Straordinari/);
@@ -261,6 +266,79 @@ async function main(scheme) {
   assert.equal(await p2.inputValue('[data-setting=rate]'), '11');
   assert.match(await p2.innerText('#view'), /1 turno e 0 pagamenti/);
   assert.deepEqual(p2.errors, []);
+
+  // Backup nella versione web: avviso dopo 7 giorni, «Più tardi», pannello di condivisione, copia, pagamento e ripristino
+  const shareStub = `window.__shares = [];
+    navigator.canShare = (d) => Boolean(d && d.files && d.files.length);
+    navigator.share = async (d) => { const f = d.files[0]; window.__shares.push({ name: f.name, type: f.type, text: await f.text() }); };`;
+  const abortStub = `navigator.canShare = () => true; navigator.share = async () => { throw new DOMException('chiuso', 'AbortError'); };`;
+  // dati e un primo giorno con dati di 16 giorni prima di "oggi" (17/11): mai salvato un backup
+  const aged = (extra = '') => `if (!localStorage.getItem('ore-lavoro:v1')) { localStorage.setItem('ore-lavoro:v1', ${JSON.stringify(simple)}); localStorage.setItem('ore-lavoro:backup', '{"since":"2026-11-01"}'); } ${extra}`;
+  const meta = (pg) => pg.evaluate(() => JSON.parse(localStorage.getItem('ore-lavoro:backup') || '{}'));
+
+  const fresh = await mk();                                                    // senza dati: nessun avviso
+  assert.equal(await fresh.locator('.notice').count(), 0);
+  const p6 = await mk(aged());
+  assert.equal(await p6.locator('.notice').count(), 1);
+  assert.match(await p6.innerText('.notice'), /Salva un backup[\s\S]*Non ne hai ancora salvato nessuno/);
+  await p6.click('[data-action=backup-later]');                                  // «Più tardi»: nascosto per due giorni
+  assert.equal(await p6.locator('.notice').count(), 0);
+  assert.equal((await meta(p6)).snooze, '2026-11-19');
+  await p6.reload();
+  assert.equal(await p6.locator('.notice').count(), 0);
+  assert.deepEqual(p6.errors, []);
+
+  const p7 = await mk(aged(shareStub));                                         // condivisione riuscita
+  await p7.click('.notice [data-action=export]');
+  await p7.waitForFunction(() => window.__shares.length === 1);
+  const shared = await p7.evaluate(() => window.__shares[0]);
+  assert.equal(shared.name, 'ore-lavoro-2026-11-17.json'); assert.equal(shared.type, 'application/json');
+  assert.equal(JSON.parse(shared.text).shifts.length, 2); assert.equal(JSON.parse(shared.text).app, 'ore-lavoro');
+  assert.doesNotMatch(shared.text, /snooze|since|install/);                     // i dati degli avvisi restano fuori dal file
+  assert.equal(await p7.locator('.notice').count(), 0);
+  assert.match(await p7.innerText('#toast'), /Backup salvato/);
+  assert.equal((await meta(p7)).last, '2026-11-17');
+  await p7.click('[data-tab=impostazioni]');
+  assert.match(await p7.innerText('#view'), /Ultimo backup: oggi \(17 nov 2026\)/);
+  assert.equal(await p7.locator('[data-action=export]').innerText(), 'Salva backup');
+  assert.deepEqual(p7.errors, []);
+
+  const p8 = await mk(aged(abortStub));                                         // pannello chiuso senza salvare: non cambia nulla
+  await p8.click('.notice [data-action=export]');
+  await p8.waitForTimeout(150);
+  assert.equal(await p8.locator('.notice').count(), 1);
+  assert.equal(await p8.locator('#confirm[open]').count(), 0);
+  assert.equal((await meta(p8)).last, undefined);
+  assert.deepEqual(p8.errors, []);
+
+  const p9 = await mk(aged(), { permissions: ['clipboard-read', 'clipboard-write'] });   // il browser non condivide file: testo da copiare
+  await p9.click('.notice [data-action=export]');
+  assert.match(await p9.inputValue('#backup-text'), /"app": "ore-lavoro"/);
+  await p9.click('[data-box=copy]');
+  await p9.waitForFunction(() => /Backup copiato/.test(document.querySelector('#toast').innerText));
+  assert.equal((await meta(p9)).last, '2026-11-17');
+  await p9.click('[data-box=close]');
+  assert.equal(await p9.locator('.notice').count(), 0);
+  assert.deepEqual(p9.errors, []);
+
+  const p10 = await mk(aged(shareStub));                                        // dopo un pagamento, cancellazione e ripristino
+  await p10.click('[data-tab=riepilogo]'); await p10.click('[data-action=add-payment]');
+  await p10.fill('dialog [name=amount]', '50'); await p10.click('dialog [type=submit]');
+  assert.match(await p10.innerText('#confirm'), /Salvare un backup\?/);
+  await p10.click('[data-box=save]');
+  await p10.waitForFunction(() => window.__shares.length === 1);
+  assert.equal((await meta(p10)).last, '2026-11-17');
+  await p10.click('[data-action=add-payment]'); await p10.fill('dialog [name=amount]', '20'); await p10.click('dialog [type=submit]');
+  assert.equal(await p10.locator('#confirm[open]').count(), 0);                // già salvato oggi: non lo richiede
+  await p10.click('[data-tab=impostazioni]');
+  await p10.click('[data-action=wipe]'); await p10.click('[data-answer=yes]');
+  assert.deepEqual(await meta(p10), { last: '', since: '', snooze: '', install: '' });   // si riparte da zero
+  const kept = await p10.evaluate(() => window.__shares[0].text);
+  await p10.click('[data-action=import]'); await p10.fill('#backup-text', kept);
+  await p10.click('[data-box=restore]'); await p10.click('[data-answer=yes]');
+  await p10.waitForFunction(() => /Ultimo backup: oggi/.test(document.body.innerText));
+  assert.equal((await meta(p10)).last, '2026-11-17');                           // i dati coincidono con un file di backup
+  assert.deepEqual(p10.errors, []);
 
   await browser.close();
   console.log(`E2E OK (${scheme})`);

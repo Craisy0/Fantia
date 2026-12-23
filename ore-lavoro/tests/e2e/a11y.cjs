@@ -15,7 +15,8 @@ const URL = process.env.URL || 'file://' + path.resolve(__dirname, '../../dist/p
     const ctx = await b.newContext({ ...devices['Pixel 7'], locale: 'it-IT', timezoneId: 'Europe/Rome', colorScheme: scheme });
     const p = await ctx.newPage();
     await p.clock.install({ time: new Date('2026-11-17T20:00:00') });
-    await p.addInitScript((j) => localStorage.setItem('ore-lavoro:v1', j), JSON.stringify(sample));
+    // dati e un backup mai fatto da più di 7 giorni: in Oggi compare anche l'avviso del backup
+    await p.addInitScript((j) => { localStorage.setItem('ore-lavoro:v1', j); localStorage.setItem('ore-lavoro:backup', '{"since":"2026-11-01"}'); }, JSON.stringify(sample));
     await p.goto(URL); await p.waitForTimeout(1300);
     const run = async (label) => {
       const r = await new AxeBuilder({ page: p }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
@@ -31,6 +32,10 @@ const URL = process.env.URL || 'file://' + path.resolve(__dirname, '../../dist/p
     await p.click('[data-tab=oggi]'); await p.waitForTimeout(400);
     await p.click('[data-action=add-shift]'); await p.waitForTimeout(500); await run('Modulo turno');
     await p.click('[data-action=close-sheet]');
+    await p.click('[data-tab=riepilogo]'); await p.waitForTimeout(400);                  // proposta di backup dopo un pagamento
+    await p.click('[data-action=add-payment]'); await p.fill('dialog [name=amount]', '10'); await p.click('dialog [type=submit]');
+    await p.waitForTimeout(500); await run('Proposta di backup');
+    await p.click('[data-box=close]');
     await ctx.close();
   }
   await b.close();

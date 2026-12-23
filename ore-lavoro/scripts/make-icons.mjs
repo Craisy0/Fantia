@@ -3,7 +3,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 
 const names = ['clock', 'calendar-days', 'chart-column', 'sliders-horizontal', 'euro', 'wallet', 'target', 'calendar-check',
-  'gauge', 'plus', 'chevron-left', 'chevron-right', 'trending-up', 'banknote'];
+  'gauge', 'plus', 'chevron-left', 'chevron-right', 'trending-up', 'banknote', 'save', 'share', 'square-plus', 'smartphone'];
 const body = (n) => readFileSync(new URL(`../node_modules/lucide-static/icons/${n}.svg`, import.meta.url), 'utf8')
   .replace(/<!--[\s\S]*?-->/g, '').replace(/<svg[\s\S]*?>/, '').replace(/<\/svg>/, '').replace(/\s*\n\s*/g, '').trim();
 

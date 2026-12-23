@@ -1,0 +1,50 @@
+name: Ore Lavoro - Versione web (GitHub Pages)
+
+# Costruisce la versione web installabile (iPhone: Aggiungi alla schermata Home) e la pubblica sul ramo gh-pages,
+# da cui GitHub Pages serve il sito. L'APK Android ha un workflow a parte e non cambia.
+on:
+  push:
+    branches:
+      - main
+      - claude/work-hours-tracking-app-p3e59s
+    paths:
+      - 'ore-lavoro/**'
+      - '.github/workflows/ore-lavoro-pages.yml'
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+# Una pubblicazione alla volta: due push ravvicinati non si pestano i piedi sul ramo gh-pages.
+concurrency:
+  group: ore-lavoro-pages
+  cancel-in-progress: false
+
+jobs:
+  pages:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ore-lavoro
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: ore-lavoro/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - run: npm run contrast
+      - run: npm run pages
+      - name: Pubblica sul ramo gh-pages
+        working-directory: ore-lavoro/dist-pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git init -q -b gh-pages
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Ore Lavoro: versione web (${GITHUB_SHA::7})"
+          git push -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" gh-pages

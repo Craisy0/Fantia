@@ -1,16 +1,19 @@
 // Avvio dell'app: stato, navigazione, azioni e moduli di inserimento.
-import { Capacitor } from '@capacitor/core';
 import { App } from '@capacitor/app';
 import * as store from './core/store.js';
+import * as backup from './core/backup.js';
 import { rateImpact, periodKeyOf } from './core/calc.js';
 import { dateKey, dayOf, timeOf, addDays, addMonths, monthKey, fmtMoney } from './core/time.js';
 import { todayView, calendarView, summaryView, settingsView, readoutHtml, chartText, esc, count } from './ui/views.js';
 import { syncReminders, askPermission } from './platform/notifications.js';
-import { exportFile } from './platform/files.js';
+import { exportFile, shareFile } from './platform/files.js';
+import { keepStorage } from './platform/storage.js';
+import { registerOffline } from './platform/offline.js';
+import { native, pwa, ios, standalone } from './platform/env.js';
 import { icon } from './ui/icons.js';
 
 document.documentElement.lang ||= 'it';
-const native = Capacitor.isNativePlatform();
+const web = !native;
 const $ = (sel) => document.querySelector(sel);
 const view = $('#view');
 const sheet = $('#sheet');
@@ -19,6 +22,16 @@ const box = $('#confirm');
 let state = store.load(localStorage);
 const today = dateKey(new Date());
 const ui = { tab: 'oggi', month: monthKey(today), day: today, chartDay: null, period: periodKeyOf(state, today) };
+
+// Versione web: giorno dell'ultimo backup e avvisi rimandati (nell'app Android non servono).
+let meta = web ? backup.loadMeta(localStorage) : backup.emptyMeta();
+function setMeta(next) {
+  if (next === meta) return;
+  meta = next;
+  if (web) backup.saveMeta(localStorage, meta);
+}
+/** Da quando ci sono dati da proteggere (serve a contare i giorni senza backup). */
+const trackData = () => { if (web) setMeta(backup.noteData(meta, state, dateKey(new Date()))); };
 
 /** Torna al mese di conteggio in corso (dopo aver cambiato la data di inizio o i dati). */
 function resetPeriod() {
@@ -45,11 +58,16 @@ function enter() {
 
 function render() {
   const now = new Date();
+  const day = dateKey(now);
+  const notices = web ? {
+    install: pwa && ios && !standalone && backup.installDue(meta, day),   // iPhone, in una scheda di Safari
+    backup: backup.backupDue(meta, state, day),
+  } : {};
   view.innerHTML = {
-    oggi: () => todayView(state, now),
+    oggi: () => todayView(state, now, notices),
     calendario: () => calendarView(state, ui, now),
     riepilogo: () => summaryView(state, ui, now),
-    impostazioni: () => settingsView(state, native),
+    impostazioni: () => settingsView(state, { native, pwa, last: meta.last, today: day }),
   }[ui.tab]();
   $('#tabs').innerHTML = TABS.map(([id, label, glyph]) => `<button class="${id === ui.tab ? 'on' : ''}" data-action="tab" data-tab="${id}"
     ${id === ui.tab ? 'aria-current="page"' : ''}>${icon(glyph, 24)}${label}</button>`).join('');
@@ -126,9 +144,44 @@ async function restore(text) {
     if (!(await ask(msg, 'Sostituisci'))) return;
     state = next;
     resetPeriod();
+    if (web) setMeta(backup.markBackup(meta, dateKey(new Date())));   // i dati ora coincidono con un file di backup
     commit();
     toast('Backup ripristinato.');
   } catch (err) { toast(err.message); }
+}
+
+/**
+ * Versione web: apre il pannello di condivisione del telefono col file di backup (su iPhone: File, iCloud Drive…).
+ * Va chiamata direttamente da un tocco. Se il browser non condivide file, si ripiega sul testo da copiare.
+ */
+async function saveBackup() {
+  const day = dateKey(new Date());
+  const result = await shareFile(`ore-lavoro-${day}.json`, store.exportBackup(state));
+  if (result === 'shared') {
+    setMeta(backup.markBackup(meta, day));
+    render();
+    toast('Backup salvato.');
+  } else if (result === 'unsupported') backupBox('export');
+}
+
+/** Dopo un pagamento è il momento giusto per un backup: lo si propone, senza insistere. */
+function offerBackup() {
+  if (native || meta.last === dateKey(new Date())) return;
+  box.innerHTML = `<div class="box">
+    <h2>Salvare un backup?</h2>
+    <p>Hai registrato un pagamento: è un buon momento per mettere al sicuro i dati. Si apre il pannello di condivisione del telefono, dove scegli dove salvare il file (per esempio File o iCloud Drive).</p>
+    <div class="btn-row">
+      <button class="btn ghost" data-box="close">Più tardi</button>
+      <button class="btn primary" data-box="save">Salva backup</button>
+    </div></div>`;
+  box.oncancel = null;
+  box.onclick = (e) => {
+    const act = e.target.closest('[data-box]')?.dataset.box;
+    if (!act) return;
+    box.close();
+    if (act === 'save') saveBackup();
+  };
+  box.showModal();
 }
 
 /** Nel browser non si possono salvare file: il backup si copia e si incolla come testo. */
@@ -152,8 +205,12 @@ function backupBox(mode) {
     if (act === 'file') { box.close(); $('#file').click(); }
     if (act === 'restore') { box.close(); restore(area.value); }
     if (act === 'copy') {
-      try { await navigator.clipboard.writeText(area.value); toast('Backup copiato.'); }
-      catch { area.focus(); area.select(); toast('Seleziona e copia il testo.'); }
+      try {
+        await navigator.clipboard.writeText(area.value);
+        setMeta(backup.markBackup(meta, dateKey(new Date())));
+        render();
+        toast('Backup copiato.');
+      } catch { area.focus(); area.select(); toast('Seleziona e copia il testo.'); }
     }
   };
   box.showModal();
@@ -162,6 +219,7 @@ function backupBox(mode) {
 /** Salva, riallinea i promemoria e ridisegna. */
 function commit({ redraw = true } = {}) {
   try { store.save(localStorage, state); } catch { toast('Salvataggio non riuscito: memoria non disponibile.'); }
+  trackData();
   syncReminders(state);
   if (redraw) render();
 }
@@ -222,11 +280,13 @@ function submitSheet(form) {
 
 sheet.addEventListener('submit', (e) => {
   e.preventDefault();
+  const isNew = !e.target.dataset.id;
   try {
     const kind = submitSheet(e.target);
     sheet.close();
     commit();
     toast(kind === 'payments' ? 'Pagamento salvato' : 'Turno salvato');
+    if (kind === 'payments' && isNew) offerBackup();
   } catch (err) {
     const box = sheet.querySelector('.error');
     box.textContent = err.message;
@@ -271,17 +331,20 @@ const actions = {
     commit();
   },
   export: async () => {
-    if (!native) { backupBox('export'); return; }
+    if (!native) { await saveBackup(); return; }
     try {
       await exportFile(`ore-lavoro-${dateKey(new Date())}.json`, store.exportBackup(state));
     } catch (err) { toast(`Esportazione non riuscita: ${err.message}`); }
   },
   import: () => (native ? $('#file').click() : backupBox('import')),
+  'backup-later': () => { setMeta(backup.postpone(meta, dateKey(new Date()))); render(); },
+  'install-later': () => { setMeta(backup.postponeInstall(meta, dateKey(new Date()))); render(); },
   wipe: async () => {
     const msg = 'Cancellare TUTTI i dati dell\'app?\n\nTurni, pagamenti e impostazioni verranno eliminati. L\'operazione non si può annullare.';
     if (!(await ask(msg, 'Cancella tutto'))) return;
     state = store.emptyState();
     resetPeriod();
+    if (web) setMeta({ ...backup.emptyMeta(), install: meta.install });   // si riparte da zero: niente backup, niente dati
     commit();
     toast('Dati cancellati.');
   },
@@ -387,6 +450,9 @@ if (native) {
   });
 }
 
+trackData();
 render();
 enter();
 syncReminders(state);
+if (web) keepStorage();          // chiede al browser di non cancellare i dati per liberare spazio
+if (pwa) registerOffline();      // funzionamento senza rete (solo nella versione pubblicata come app per la Home)

@@ -36,6 +36,12 @@ export function addDays(key, n) {
   return dateKey(d);
 }
 
+/** Giorni interi da `a` a `b` (negativi se b precede a); l'ora legale non conta. */
+export function daysBetween(a, b) {
+  const utc = (key) => { const [y, m, d] = key.split('-').map(Number); return Date.UTC(y, m - 1, d); };
+  return Math.round((utc(b) - utc(a)) / 86400000);
+}
+
 /** Lunedì della settimana che contiene il giorno. */
 export function weekStart(key) {
   const d = parseDay(key);

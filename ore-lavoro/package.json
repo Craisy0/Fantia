@@ -12,7 +12,9 @@
     "contrast": "node scripts/contrast.mjs",
     "web": "vite build && node scripts/build-web.mjs",
     "android": "npm run build && npx cap sync android",
-    "e2e": "npm run web && node tests/e2e/app.cjs && node tests/e2e/a11y.cjs"
+    "e2e": "npm run web && node tests/e2e/app.cjs && node tests/e2e/a11y.cjs && npm run pages && node tests/e2e/pwa.cjs",
+    "pages": "node scripts/build-pages.mjs",
+    "pwa-icons": "node scripts/make-pwa-icons.mjs"
   },
   "dependencies": {
     "@capacitor/android": "^8.6.2",

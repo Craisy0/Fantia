@@ -52,12 +52,17 @@ src/
     holidays.js  festività italiane
     calc.js      ore, guadagni, riepiloghi, saldi
     store.js     stato, validazione, backup/ripristino, migrazioni
+    backup.js    avvisi di backup della versione web (giorni dall'ultimo backup, «Più tardi»)
   platform/  ponte verso Android (con ripiego per browser)
+    env.js             dove gira l'app: Android, app per la Home (iPhone) o pagina web
     notifications.js   promemoria
-    files.js           salvataggio/condivisione backup
+    files.js           salvataggio/condivisione backup (pannello di condivisione nel browser)
+    storage.js         richiesta di memoria persistente al browser
+    offline.js         registrazione del service worker (solo versione per la Home)
   ui/        schermate: Oggi · Calendario · Riepilogo · Impostazioni
-tests/       test della logica (node --test)
+tests/       test della logica (node --test) e prove nel browser (e2e)
 android/     progetto nativo generato da Capacitor
+pwa/         manifest, icone e service worker della versione per iPhone (npm run pages)
 ```
 
 ## 4. Piano di lavoro
@@ -110,6 +115,25 @@ prima dell'uso):
 - **Avvio e icona**: avvio a tinta unita come lo sfondo dell'app (chiaro e scuro); icona con un orologio dentro un
   anello di avanzamento.
 
-## 5. Fuori dal perimetro (per ora)
+## 5. Versione web per iPhone
 
-Sincronizzazione cloud, più datori di lavoro con tariffe diverse, esportazione PDF, iPhone.
+Un iPhone non installa gli APK e un'app iOS vera richiede l'iscrizione ad Apple Developer (99 €/anno, TestFlight):
+per un uso personale si pubblica la stessa app come sito e la si aggiunge alla Home.
+
+| Scelta | Motivo / limite |
+|---|---|
+| Sito statico su **GitHub Pages** (ramo `gh-pages`, costruito dal workflow `ore-lavoro-pages.yml`) | Gratuito, nessun server. Il link è pubblico ma contiene solo il codice dell'app, nessun dato. |
+| Percorsi **relativi** (`base: './'`, `start_url: './'`) | L'app vive in una sottocartella (`…github.io/<repository>/`). |
+| **Service worker** con elenco dei file e versione calcolata sul contenuto; `cache: 'reload'` quando si scaricano i file | Funziona senza rete. Senza `reload` si conserverebbe una copia vecchia di `index.html` dalla cache HTTP di GitHub Pages (10 minuti): lo verifica `tests/e2e/pwa.cjs`. |
+| **Niente promemoria** | Sul web iPhone non esistono notifiche programmate sul telefono: solo notifiche inviate da un server. |
+| **Backup con il pannello di condivisione** (`navigator.share` con file → File / iCloud Drive), ripiego sul testo da copiare | Safari non può scrivere file di nascosto: il salvataggio parte sempre da un tocco. |
+| **Avviso dopo 7 giorni senza backup** («Più tardi» = 2 giorni) e proposta dopo ogni nuovo pagamento | I dati stanno nella memoria del browser e possono andare persi. Le date stanno in una chiave a parte (`ore-lavoro:backup`), non nel file di backup. |
+| **Memoria persistente** (`navigator.storage.persist()`) | Safari la concede in base a criteri propri (ad esempio per le app sulla Home): non è garantita né verificabile da qui. |
+| **Guida «Aggiungi alla Home»** in una scheda di Safari | Dati della scheda e dati dell'icona sono separati: chi inizia nel browser non li ritrova nell'app. |
+
+Cosa non si può verificare senza un iPhone: comportamento reale di Safari (pannello di condivisione, memoria
+persistente, barra di stato, tastiera). `tests/e2e/pwa.cjs` usa Chromium con lo schermo di un iPhone.
+
+## 6. Fuori dal perimetro (per ora)
+
+Sincronizzazione cloud, più datori di lavoro con tariffe diverse, esportazione PDF, app iOS nativa.
